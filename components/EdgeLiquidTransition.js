@@ -39,37 +39,34 @@ void main() {
   vec2 p = vec2((v_uv.x - 0.5) * aspect, v_uv.y - 0.5);
   float rightX = aspect * 0.5;
 
-  // Phase 1 (0..0.44): compact watery bulge pulls out of right bezel
-  // Phase 2 (0.44..1.0): liquid wave crest surges across entire screen
-  float peek = smoothstep(0.0, 0.44, u_p);
-  float flood = smoothstep(0.42, 1.0, u_p);
-  float floodEase = flood * flood * (3.0 - 2.0 * flood);
+  // Phase 1 (0..0.42): tiny localized watery droplet bulge (~55px) on the right edge
+  // Phase 2 (0.42..1.0): expands smoothly from small -> big with living water ripples to fill the screen
+  float peek = smoothstep(0.0, 0.42, u_p);
+  float flood = smoothstep(0.40, 1.0, u_p);
+  float floodEase = pow(flood, 1.9);
 
-  // Living water surface ripples along the liquid front (fade out at very end so 100% solid #f7f5ef)
-  float waveAmp = (1.0 - smoothstep(0.86, 1.0, u_p)) * (0.016 + 0.022 * sin(u_p * 3.14159));
+  // Living water surface ripples along the liquid front (scale with size, fade out at 100%)
+  float rippleScale = mix(0.35, 1.0, flood) * (1.0 - smoothstep(0.86, 1.0, u_p));
+  float waveAmp = (0.012 + 0.022 * sin(u_p * 3.14159)) * rippleScale;
   float wave =
-    sin(p.y * 9.0 - u_time * 4.2) * waveAmp +
-    sin(p.y * 17.0 + u_time * 3.1) * (waveAmp * 0.42);
+    sin(p.y * 10.0 - u_time * 4.4) * waveAmp +
+    sin(p.y * 19.0 + u_time * 3.2) * (waveAmp * 0.42);
 
-  // Main right-edge liquid bulge anchored flush to rightX
-  float bulgeR = mix(0.0, 0.145, peek) + floodEase * (aspect * 1.18 + 0.45);
-  float bulgeX = rightX + 0.045 - floodEase * (aspect * 0.42);
+  // Small watery droplet anchored flush to the center-right edge, swelling from tiny -> huge
+  float bulgeR = mix(0.0, 0.058, peek) + floodEase * (aspect * 1.28 + 0.65);
+  float bulgeX = rightX + mix(0.028, 0.014, peek) - floodEase * (aspect * 0.18);
   float dMain = sdCircle(p + vec2(wave, 0.0), vec2(bulgeX, 0.0), bulgeR);
 
-  // Two secondary liquid beads along the right bezel that organically stretch & merge (watery tension)
-  float beadY1 = 0.13 + sin(u_time * 2.4) * 0.025 + floodEase * 0.18;
-  float beadY2 = -0.13 + cos(u_time * 2.1) * 0.025 - floodEase * 0.18;
-  float beadR = mix(0.0, 0.068, peek) + floodEase * 0.38;
-  float dB1 = sdCircle(p + vec2(wave * 0.7, 0.0), vec2(rightX + 0.025 - floodEase * 0.25, beadY1), beadR);
-  float dB2 = sdCircle(p + vec2(wave * 0.7, 0.0), vec2(rightX + 0.025 - floodEase * 0.25, beadY2), beadR * 0.92);
+  // Two tiny sticky micro-beads hugging the right bezel for watery surface tension
+  float beadY1 = 0.048 + sin(u_time * 2.6) * 0.012 + floodEase * 0.28;
+  float beadY2 = -0.048 + cos(u_time * 2.3) * 0.012 - floodEase * 0.28;
+  float beadR = mix(0.0, 0.024, peek) + floodEase * 0.42;
+  float dB1 = sdCircle(p + vec2(wave * 0.7, 0.0), vec2(rightX + 0.015 - floodEase * 0.12, beadY1), beadR);
+  float dB2 = sdCircle(p + vec2(wave * 0.7, 0.0), vec2(rightX + 0.015 - floodEase * 0.12, beadY2), beadR * 0.92);
 
-  // Sticky liquid meniscus along the right edge itself
-  float edgeThick = mix(0.0, 0.028, peek) + floodEase * (aspect + 0.35);
-  float dEdge = (rightX - edgeThick) - (p.x + wave * 1.15);
-
-  float d = smin(dMain, dB1, 0.095);
-  d = smin(d, dB2, 0.095);
-  d = smin(d, dEdge, 0.11);
+  float k = mix(0.036, 0.14, floodEase);
+  float d = smin(dMain, dB1, k);
+  d = smin(d, dB2, k);
 
   // Anti-aliased crisp 2D flat liquid edge in exact #f7f5ef (paper white)
   float aa = 1.6 / max(1.0, u_res.y);
