@@ -91,15 +91,15 @@ function buildAnimeArm(toonGrad) {
 
   // Build 4 articulated fingers (Index, Middle, Ring, Pinky) — each with 3 rotating knuckle joints!
   const fingerSpecs = [
-    { y: 0.36, z: 0.03, len: [0.42, 0.31, 0.24], r: 0.095, spread: 0.14 },  // Index
-    { y: 0.12, z: 0.05, len: [0.46, 0.34, 0.26], r: 0.098, spread: 0.03 },  // Middle
-    { y: -0.13, z: 0.02, len: [0.43, 0.31, 0.24], r: 0.092, spread: -0.05 }, // Ring
-    { y: -0.36, z: -0.03, len: [0.34, 0.24, 0.19], r: 0.08, spread: -0.15 }, // Pinky
+    { y: 0.36, z: 0.03, len: [0.42, 0.31, 0.24], r: 0.105, spread: 0.14 },  // Index
+    { y: 0.12, z: 0.05, len: [0.46, 0.34, 0.26], r: 0.108, spread: 0.03 },  // Middle
+    { y: -0.13, z: 0.02, len: [0.43, 0.31, 0.24], r: 0.102, spread: -0.05 }, // Ring
+    { y: -0.36, z: -0.03, len: [0.34, 0.24, 0.19], r: 0.092, spread: -0.15 }, // Pinky
   ];
 
   const fingers = fingerSpecs.map((spec) => {
     const mcp = new THREE.Group();
-    mcp.position.set(1.12, spec.y, spec.z);
+    mcp.position.set(1.10, spec.y, spec.z);
     mcp.rotation.z = spec.spread;
     handRoot.add(mcp);
 
@@ -129,7 +129,7 @@ function buildAnimeArm(toonGrad) {
     seg3.position.x = spec.len[2] * 0.45;
     dip.add(seg3);
 
-    return { mcp, pip, dip, spread: spec.spread };
+    return { mcp, pip, dip, spread: spec.spread, baseY: spec.y };
   });
 
   // Opposable articulated Thumb (2 joints, curls inward to pinch the triangle tip!)
@@ -340,10 +340,11 @@ export default function AnimeHand3D() {
       rig.fingers.forEach((f, idx) => {
         const stagger = Math.max(0, Math.min(1, curl * 1.18 - idx * 0.06));
         const openBias = (1 - curl) * 0.14;
+        f.mcp.position.y = f.baseY * (1 - curl * 0.14);
         f.mcp.rotation.y = -openBias + stagger * 0.92;
         f.pip.rotation.y = stagger * 1.18;
         f.dip.rotation.y = stagger * 0.85;
-        f.mcp.rotation.z = f.spread * (1 - stagger * 0.72);
+        f.mcp.rotation.z = f.spread * (1 - stagger * 0.92);
       });
 
       rig.thumbBase.rotation.y = -0.35 + curl * 0.78;

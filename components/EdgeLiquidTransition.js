@@ -29,6 +29,12 @@ float sdCircle(vec2 p, vec2 c, float r) {
   return length(p - c) - r;
 }
 
+float sdCapsule(vec2 p, vec2 a, vec2 b, float r) {
+  vec2 pa = p - a, ba = b - a;
+  float h = clamp(dot(pa, ba) / max(0.0001, dot(ba, ba)), 0.0, 1.0);
+  return length(pa - ba * h) - r;
+}
+
 // Exact 2D triangle SDF (Inigo Quilez)
 float sdTriangle(vec2 p, vec2 p0, vec2 p1, vec2 p2) {
   vec2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
@@ -59,6 +65,7 @@ void main() {
   // 0.22 -> 0.62 : holds rippling on the right edge while the 3D hand reaches & curls fingers onto it
   // 0.62 -> 1.00 : gets pulled smoothly left across the entire screen by the 3D hand
   float peek = smoothstep(0.0, 0.22, u_p);
+  float grip = smoothstep(0.46, 0.62, u_p);
   float gripTug = smoothstep(0.48, 0.62, u_p) * (1.0 - smoothstep(0.62, 0.72, u_p));
   float flood = smoothstep(0.62, 1.0, u_p);
   float floodEase = pow(flood, 1.35);
@@ -93,6 +100,22 @@ void main() {
   float k = mix(0.028, 0.12, floodEase);
   float d = smin(dTri, dB1, k);
   d = smin(d, dB2, k);
+
+  // Watery meniscus connection: matches exact AnimeHand3D handScale on mobile, tablet, and desktop
+  // so surface tension smoothly bridges & hugs all 4 curled fingers with zero air gaps!
+  if (grip > 0.01) {
+    float handScale = clamp(2.5987 * aspect * 0.28, 0.58, 1.05);
+    float tipEdgeX = baseX - triW - cornerR;
+    float spanY = 0.062 * handScale * grip;
+    float rBridge = 0.024 * handScale * grip;
+    float dBridge = sdCapsule(
+      wp,
+      vec2(tipEdgeX - 0.01 * handScale, -spanY),
+      vec2(tipEdgeX - 0.01 * handScale,  spanY),
+      rBridge
+    );
+    d = smin(d, dBridge, 0.055 * grip);
+  }
 
   // Anti-aliased crisp 2D flat liquid edge in exact #f7f5ef (paper white)
   float aa = 1.6 / max(1.0, u_res.y);
