@@ -147,7 +147,8 @@ html {
   padding: 24px clamp(20px, 5vw, 72px) 32px;
 }
 
-.hero__meta {
+.hero__meta,
+.hero__cue {
   position: relative;
   z-index: 2;
   display: inline-flex;
@@ -155,10 +156,14 @@ html {
   gap: 8px;
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12px;
-  letter-spacing: 0.06em;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-3);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .hero__dot {
@@ -177,19 +182,8 @@ html {
 }
 
 .hero__cue {
-  position: relative;
   margin-left: auto;
-  z-index: 2;
-  display: inline-flex;
-  align-items: center;
   gap: 7px;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 12px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--text-3);
-  white-space: nowrap;
-  flex-shrink: 0;
   transition: color var(--fast) var(--ease);
 }
 
@@ -198,8 +192,8 @@ html {
 }
 
 .hero__cue svg {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   stroke: currentColor;
   stroke-width: 1.6;
   fill: none;
