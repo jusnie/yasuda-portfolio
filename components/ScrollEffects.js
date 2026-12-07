@@ -10,8 +10,8 @@ if (typeof window !== "undefined") {
 }
 
 // Drives the page's motion: Lenis smooth scroll synced with GSAP ScrollTrigger,
-// pinned hero hand-off, horizontal featured work track, and the White Circle
-// Portal bump transition to /projects once you scroll past the 4th project.
+// pinned hero hand-off, horizontal featured work track, and a mobile-style
+// right-edge elastic swipe gesture that slides across the screen into /projects.
 export default function ScrollEffects() {
   const router = useRouter();
 
@@ -20,31 +20,77 @@ export default function ScrollEffects() {
     const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const showTop = () => button?.classList.toggle("show", window.scrollY > 500);
 
-    // Preload /projects route so the white-circle hand-off is instantaneous
     router.prefetch("/projects");
 
-    const portalOrb = document.getElementById("portalOrb");
-    const portalVeil = document.getElementById("portalVeil");
+    const edgeGesture = document.getElementById("edgeGesture");
+    const edgePath = document.getElementById("edgeGesturePath");
+    const edgeHandle = document.getElementById("edgeGestureHandle");
     let transitioning = false;
 
-    const triggerPortalTransition = () => {
-      if (transitioning) return;
-      transitioning = true;
-      if (portalVeil) {
-        gsap.to(portalVeil, {
-          scale: 1,
-          opacity: 1,
-          duration: 0.42,
-          ease: "power3.inOut",
-          onComplete: () => router.push("/projects"),
-        });
-      } else {
-        router.push("/projects");
+    // Renders the mobile-style curved white sheet pulling in from the right edge (p: 0..1)
+    const renderEdgeGesture = (rawP) => {
+      if (!edgeGesture || !edgePath) return;
+      const p = Math.max(0, Math.min(1, rawP));
+      if (p <= 0.002) {
+        edgeGesture.style.pointerEvents = "none";
+        edgePath.setAttribute("d", "M 100 0 L 100 0 Q 100 50 100 100 L 100 100 Z");
+        if (edgeHandle) {
+          edgeHandle.style.opacity = "0";
+          edgeHandle.style.transform = "translate3d(48px, -50%, 0) scale(0.85)";
+        }
+        return;
       }
+
+      let edgeX = 100;
+      let ctrlX = 100;
+
+      if (p < 0.42) {
+        // Elastic edge-pull pill peeking inward from the right screen bezel
+        const u = p / 0.42;
+        const ease = 1 - Math.pow(1 - u, 3);
+        edgeX = 100 - ease * 3.5;
+        ctrlX = 100 - ease * 34;
+        edgeGesture.style.pointerEvents = u > 0.25 ? "auto" : "none";
+        if (edgeHandle) {
+          edgeHandle.style.opacity = String(Math.min(1, u * 1.4));
+          edgeHandle.style.transform = `translate3d(${(1 - ease) * 44 - 14}px, -50%, 0) scale(${0.88 + ease * 0.12})`;
+        }
+      } else {
+        // Gesture commits: curved white sheet slides smoothly right-to-left across the screen
+        const t = (p - 0.42) / 0.58;
+        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+        edgeX = 96.5 * (1 - ease);
+        const bow = Math.sin(ease * Math.PI) * 32;
+        ctrlX = Math.max(-20, edgeX - bow);
+        edgeGesture.style.pointerEvents = "auto";
+        if (edgeHandle) {
+          const fade = Math.max(0, 1 - t * 2.4);
+          edgeHandle.style.opacity = String(fade);
+          edgeHandle.style.transform = `translate3d(${-14 - ease * 120}px, -50%, 0) scale(${1 + t * 0.1})`;
+        }
+      }
+
+      edgePath.setAttribute(
+        "d",
+        `M 100 0 L ${edgeX.toFixed(2)} 0 Q ${ctrlX.toFixed(2)} 50 ${edgeX.toFixed(2)} 100 L 100 100 Z`
+      );
     };
 
-    const onPortalClick = () => triggerPortalTransition();
-    portalOrb?.addEventListener("click", onPortalClick);
+    const commitEdgeTransition = (startP = 0.42) => {
+      if (transitioning) return;
+      transitioning = true;
+      const proxy = { p: startP };
+      gsap.to(proxy, {
+        p: 1,
+        duration: 0.46,
+        ease: "power3.inOut",
+        onUpdate: () => renderEdgeGesture(proxy.p),
+        onComplete: () => router.push("/projects"),
+      });
+    };
+
+    const onHandleClick = () => commitEdgeTransition(0.42);
+    edgeHandle?.addEventListener("click", onHandleClick);
 
     if (calm) {
       const toTop = () => window.scrollTo({ top: 0, behavior: "auto" });
@@ -52,13 +98,13 @@ export default function ScrollEffects() {
       window.addEventListener("scroll", showTop, { passive: true });
       showTop();
       return () => {
-        portalOrb?.removeEventListener("click", onPortalClick);
+        edgeHandle?.removeEventListener("click", onHandleClick);
         button?.removeEventListener("click", toTop);
         window.removeEventListener("scroll", showTop);
       };
     }
 
-    // 1. Lenis buttery smooth scroll synced directly to GSAP's ticker
+    // 1. Lenis smooth scroll synced directly to GSAP's ticker
     const lenis = new Lenis({
       duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
@@ -106,7 +152,7 @@ export default function ScrollEffects() {
     // 2. Subtle GSAP magnetic pull on primary interactive controls
     const magneticCleanups = [];
     if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
-      document.querySelectorAll(".button, .hero__cue, .to-top, .portal-orb").forEach((el) => {
+      document.querySelectorAll(".button, .hero__cue, .to-top").forEach((el) => {
         const xTo = gsap.quickTo(el, "x", { duration: 0.35, ease: "power3.out" });
         const yTo = gsap.quickTo(el, "y", { duration: 0.35, ease: "power3.out" });
         const onMove = (e) => {
@@ -164,8 +210,7 @@ export default function ScrollEffects() {
         });
       }, 700);
 
-      // 1. Hero pin hand-off (MUST be created BEFORE sections below it in DOM order
-      //    so pinSpacing is accounted for in #work's start/end positions).
+      // 1. Hero pin hand-off (created BEFORE sections below it in DOM order).
       const hero = document.querySelector(".hero");
       if (hero) {
         const heroTl = gsap.timeline({
@@ -186,12 +231,10 @@ export default function ScrollEffects() {
           .to(".stage", { y: -170, opacity: 0, duration: 0.45, ease: "power2.in" }, 0.55);
       }
 
-      // 2. Featured work horizontal slide -> bump into White Circle Portal -> expand to /projects
+      // 2. Featured work horizontal slide (0..0.68) -> mobile right-edge gesture sheet (0.68..1.0)
       const track = document.querySelector(".track");
       const work = document.querySelector(".horizontal");
       if (track && work) {
-        if (portalVeil) gsap.set(portalVeil, { scale: 0, opacity: 1 });
-
         const workTl = gsap.timeline({
           scrollTrigger: {
             trigger: work,
@@ -200,51 +243,38 @@ export default function ScrollEffects() {
             scrub: 0.45,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
-              // Once user pushes past the 4th project into the expanding white circle,
-              // hand off seamlessly to /projects!
-              if (self.progress >= 0.965 && !transitioning) {
-                transitioning = true;
-                lenis.stop();
-                router.push("/projects");
+              if (transitioning) return;
+              if (self.progress <= 0.68) {
+                renderEdgeGesture(0);
+              } else {
+                const edgeP = (self.progress - 0.68) / 0.32;
+                renderEdgeGesture(edgeP);
+                if (edgeP >= 0.96) {
+                  transitioning = true;
+                  lenis.stop();
+                  renderEdgeGesture(1);
+                  router.push("/projects");
+                }
               }
+            },
+            onLeaveBack: () => {
+              if (!transitioning) renderEdgeGesture(0);
             },
           },
         });
 
-        // 0..0.72: slide through the 4 featured projects until the white circle sits in view
+        // Slide horizontally through Projects 01 -> 04
         workTl.to(
           track,
           {
             x: () => -Math.max(0, track.scrollWidth - window.innerWidth),
             ease: "none",
-            duration: 0.72,
+            duration: 0.68,
           },
           0
         );
-
-        // 0.72..1.0: bump the white circle -> swell & expand full-screen paper-white veil
-        if (portalOrb) {
-          workTl.to(
-            portalOrb,
-            {
-              scale: 1.24,
-              duration: 0.14,
-              ease: "back.out(2)",
-            },
-            0.72
-          );
-        }
-        if (portalVeil) {
-          workTl.to(
-            portalVeil,
-            {
-              scale: 1,
-              duration: 0.24,
-              ease: "power2.inOut",
-            },
-            0.76
-          );
-        }
+        // Hold track cleanly on Project 04 while the white edge gesture pulls across the screen
+        workTl.to(track, { duration: 0.32 }, 0.68);
       }
 
       // 3. Journey line draw (below #work in DOM order).
@@ -264,7 +294,7 @@ export default function ScrollEffects() {
 
     return () => {
       window.removeEventListener("yasuda:intro-done", onIntroDone);
-      portalOrb?.removeEventListener("click", onPortalClick);
+      edgeHandle?.removeEventListener("click", onHandleClick);
       button?.removeEventListener("click", toTop);
       anchors.forEach((a) => a.removeEventListener("click", onAnchorClick));
       magneticCleanups.forEach((fn) => fn());

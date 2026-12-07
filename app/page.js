@@ -28,8 +28,21 @@ export default function Home() {
       <ScrollEffects />
       <div className="top-fade" aria-hidden="true" />
 
-      {/* Expanding paper-white circle portal overlay for smooth transition to /projects */}
-      <div className="portal-veil" id="portalVeil" aria-hidden="true" />
+      {/* Mobile-style right-edge curved white gesture transition to /projects */}
+      <div className="edge-gesture" id="edgeGesture" aria-hidden="true">
+        <svg className="edge-gesture__svg" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path id="edgeGesturePath" d="M 100 0 L 100 0 Q 100 50 100 100 L 100 100 Z" fill="#f7f5ef" />
+        </svg>
+        <button
+          type="button"
+          className="edge-gesture__handle"
+          id="edgeGestureHandle"
+          aria-label="Slide to open all projects and demos"
+        >
+          <span className="edge-gesture__arrow">→</span>
+          <small>DEMOS</small>
+        </button>
+      </div>
 
       <main id="main">
         <header className="hero">
@@ -85,7 +98,7 @@ export default function Home() {
                 <span className="eyebrow">03 // FEATURED WORK</span>
                 <h2>Selected projects</h2>
               </div>
-              <p className="work-hint">Scroll past 04 into the white circle for all live demos →</p>
+              <p className="work-hint">Keep scrolling past 04 to pull in all live demos →</p>
             </div>
 
             <div className="track">
@@ -121,22 +134,6 @@ export default function Home() {
                   </div>
                 </article>
               ))}
-
-              {/* 5th slot: White Circle Portal — bumping into it on scroll expands to /projects */}
-              <div className="portal-slot" id="portalSlot">
-                <button
-                  type="button"
-                  className="portal-orb"
-                  id="portalOrb"
-                  aria-label="Enter all projects and live demos"
-                >
-                  <span className="portal-orb__eyebrow">ALL DEMOS · 08</span>
-                  <strong className="portal-orb__title">
-                    Explore<br />Projects
-                  </strong>
-                  <span className="portal-orb__hint">Keep scrolling or tap ↗</span>
-                </button>
-              </div>
             </div>
           </div>
         </section>
