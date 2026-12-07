@@ -182,7 +182,7 @@ export default function ScrollEffects() {
           .to(".stage", { y: -170, opacity: 0, duration: 0.45, ease: "power2.in" }, 0.55);
       }
 
-      // 2. Featured work horizontal slide (0..0.62) -> WebGL watery liquid edge bulge & flood (0.62..1.0)
+      // 2. Featured work horizontal slide (0..0.52) -> 4-Beat Watery Triangle + 3D Anime Hand Pull (0.52..1.0)
       const track = document.querySelector(".track");
       const work = document.querySelector(".horizontal");
       if (track && work) {
@@ -200,11 +200,15 @@ export default function ScrollEffects() {
                 transitioning = true;
                 lenis.stop();
                 window.__setEdgeLiquid?.(1);
+                window.__setAnimeHand?.(1);
                 router.push("/projects");
               }
             },
             onLeaveBack: () => {
-              if (!transitioning) window.__setEdgeLiquid?.(0);
+              if (!transitioning) {
+                window.__setEdgeLiquid?.(0);
+                window.__setAnimeHand?.(0);
+              }
             },
           },
         });
@@ -215,23 +219,26 @@ export default function ScrollEffects() {
           {
             x: () => -Math.max(0, track.scrollWidth - window.innerWidth),
             ease: "none",
-            duration: 0.62,
+            duration: 0.52,
           },
           0
         );
 
-        // Smoothly drive the WebGL watery liquid bulge from right edge -> full-screen flood
+        // Drive watery white triangle + 3D articulated anime hand (appear -> reach -> curl -> pull)
         workTl.to(
           liquidProxy,
           {
             p: 1,
-            duration: 0.38,
+            duration: 0.48,
             ease: "none",
             onUpdate: () => {
-              if (!transitioning) window.__setEdgeLiquid?.(liquidProxy.p);
+              if (!transitioning) {
+                window.__setEdgeLiquid?.(liquidProxy.p);
+                window.__setAnimeHand?.(liquidProxy.p);
+              }
             },
           },
-          0.62
+          0.52
         );
       }
 

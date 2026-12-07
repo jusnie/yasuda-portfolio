@@ -54,15 +54,18 @@ void main() {
   vec2 p = vec2((v_uv.x - 0.5) * aspect, v_uv.y - 0.5);
   float rightX = aspect * 0.5;
 
-  // Phase 1 (0..0.42): small watery liquid triangle peeking inward from the right edge
-  // Phase 2 (0.42..1.0): swells smoothly from small -> full-screen with living water ripples
-  float peek = smoothstep(0.0, 0.42, u_p);
-  float flood = smoothstep(0.40, 1.0, u_p);
-  float floodEase = pow(flood, 1.85);
+  // 4-Beat Sync with AnimeHand3D:
+  // 0.00 -> 0.22 : small watery liquid triangle appears on the right edge
+  // 0.22 -> 0.62 : holds rippling on the right edge while the 3D hand reaches & curls fingers onto it
+  // 0.62 -> 1.00 : gets pulled smoothly left across the entire screen by the 3D hand
+  float peek = smoothstep(0.0, 0.22, u_p);
+  float gripTug = smoothstep(0.48, 0.62, u_p) * (1.0 - smoothstep(0.62, 0.72, u_p));
+  float flood = smoothstep(0.62, 1.0, u_p);
+  float floodEase = pow(flood, 1.35);
 
   // Living watery surface ripples along the angled triangle edges
-  float rippleScale = mix(0.38, 1.0, flood) * (1.0 - smoothstep(0.86, 1.0, u_p));
-  float waveAmp = (0.011 + 0.022 * sin(u_p * 3.14159)) * rippleScale;
+  float rippleScale = mix(0.42, 1.0, flood) * (1.0 - smoothstep(0.88, 1.0, u_p));
+  float waveAmp = (0.011 + 0.022 * sin(flood * 3.14159)) * rippleScale;
   float waveX =
     sin(p.y * 11.0 - u_time * 4.5) * waveAmp +
     sin(p.y * 20.0 + u_time * 3.3) * (waveAmp * 0.4);
@@ -70,8 +73,8 @@ void main() {
   vec2 wp = p + vec2(waveX, waveY);
 
   // Small-to-big watery triangle pointing left from the right bezel (base flush at rightX)
-  float triW = mix(0.0, 0.068, peek) + floodEase * (aspect * 1.45 + 0.75);
-  float triH = mix(0.0, 0.072, peek) + floodEase * (1.55 + aspect * 0.55);
+  float triW = mix(0.0, 0.085, peek) + gripTug * 0.018 + floodEase * (aspect * 1.48 + 0.78);
+  float triH = mix(0.0, 0.088, peek) + floodEase * (1.6 + aspect * 0.55);
   float baseX = rightX + 0.03;
 
   vec2 vTip = vec2(baseX - triW, 0.0);
@@ -183,12 +186,15 @@ export default function EdgeLiquidTransition() {
     const commit = () => {
       if (committing) return;
       committing = true;
-      const proxy = { p: Math.max(progress, 0.35) };
+      const proxy = { p: Math.max(progress, 0.22) };
       gsap.to(proxy, {
         p: 1,
-        duration: 0.62,
-        ease: "expo.inOut",
-        onUpdate: () => setProgress(proxy.p),
+        duration: 0.95,
+        ease: "power2.inOut",
+        onUpdate: () => {
+          setProgress(proxy.p);
+          window.__setAnimeHand?.(proxy.p);
+        },
         onComplete: () => router.push("/projects"),
       });
     };

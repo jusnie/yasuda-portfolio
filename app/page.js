@@ -2,6 +2,7 @@ import Link from "next/link";
 import HeroCard from "../components/HeroCard";
 import LiquidIntro from "../components/LiquidIntro";
 import EdgeLiquidTransition from "../components/EdgeLiquidTransition";
+import AnimeHand3D from "../components/AnimeHand3D";
 import ScrollEffects from "../components/ScrollEffects";
 import CopyEmail from "../components/CopyEmail";
 import Spotlight from "../components/Spotlight";
@@ -30,8 +31,9 @@ export default function Home() {
       <ScrollEffects />
       <div className="top-fade" aria-hidden="true" />
 
-      {/* Pure GPU WebGL watery liquid edge transition to /projects */}
+      {/* Pure GPU WebGL watery liquid triangle + articulated 3D cel-shaded anime hand pull */}
       <EdgeLiquidTransition />
+      <AnimeHand3D />
 
       <main id="main">
         <header className="hero">
