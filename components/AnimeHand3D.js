@@ -189,12 +189,14 @@ export default function AnimeHand3D() {
     scene.add(rig.armRoot);
 
     let viewHalfW = 4;
+    let viewAspect = 1;
     const resize = () => {
       const w = Math.max(1, window.innerWidth);
       const h = Math.max(1, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
       renderer.setSize(w, h, false);
-      camera.aspect = w / h;
+      viewAspect = w / h;
+      camera.aspect = viewAspect;
       camera.updateProjectionMatrix();
       const halfH = Math.tan((camera.fov * Math.PI) / 360) * camera.position.z;
       viewHalfW = halfH * camera.aspect;
@@ -205,6 +207,21 @@ export default function AnimeHand3D() {
     const smooth = (a, b, x) => {
       const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
       return t * t * (3 - 2 * t);
+    };
+
+    // Exact match to EdgeLiquidTransition.js GLSL tip X position in Three.js world space
+    const getTriangleTipWorldX = (p) => {
+      const peek = smooth(0.0, 0.22, p);
+      const gripTug = smooth(0.48, 0.62, p) * (1.0 - smooth(0.62, 0.72, p));
+      const flood = smooth(0.62, 1.0, p);
+      const floodEase = Math.pow(flood, 1.35);
+
+      const rightX = viewAspect * 0.5;
+      const triW = 0.085 * peek + gripTug * 0.018 + floodEase * (viewAspect * 1.48 + 0.78);
+      const cornerR = (0.018 + (0.085 - 0.018) * floodEase) * peek;
+      const tipShaderX = rightX + 0.03 - triW - cornerR;
+      const tipNDC = tipShaderX / Math.max(0.001, rightX);
+      return tipNDC * viewHalfW;
     };
 
     let currentP = 0;
@@ -218,39 +235,35 @@ export default function AnimeHand3D() {
       }
 
       // Responsive scale so the hand feels bold on both desktop and phone
-      const handScale = Math.min(1.05, Math.max(0.66, viewHalfW * 0.24));
+      const handScale = Math.min(1.05, Math.max(0.58, viewHalfW * 0.28));
       rig.armRoot.scale.setScalar(handScale);
 
-      // Beat 2 (0.18 -> 0.48): Arm reaches in smoothly from the left edge toward the white triangle tip
+      // Beat 2 (0.18 -> 0.48): Arm reaches smoothly from the left edge to the EXACT triangle tip
       const reach = smooth(0.18, 0.48, p);
-      // Beat 3 (0.46 -> 0.62): Fingers curl tightly around the watery triangle tip
+      // Beat 3 (0.46 -> 0.62): Fingers curl tightly onto the black/white triangle border
       const curl = smooth(0.46, 0.62, p);
-      // Beat 4 (0.62 -> 1.00): Arm yanks smoothly back to the left, pulling the white triangle across
+      // Beat 4 (0.62 -> 1.00): Arm pulls left — stays 100% locked to the watery triangle tip!
       const pull = smooth(0.62, 1.0, p);
-      const pullEase = Math.pow(pull, 1.35);
 
+      const tipX = getTriangleTipWorldX(p);
+      // Curled fingertips extend ~1.35 * handScale right of armRoot.x;
+      // overlapping slightly (1.22) keeps fingers physically gripped onto the white edge with zero gap!
+      const attachedArmX = tipX - 1.22 * handScale;
       const startX = -viewHalfW - 2.6 * handScale;
-      // Right-edge grip point right where the white triangle tip sits
-      const grabX = viewHalfW - 1.85 * handScale;
-      const endX = -viewHalfW - 1.6 * handScale;
 
-      let armX = startX + (grabX - startX) * reach;
-      if (pull > 0) {
-        armX = grabX + (endX - grabX) * pullEase;
-      }
+      const armX = pull > 0 ? attachedArmX : startX + (attachedArmX - startX) * reach;
 
       // Expressive wrist tilt & 3/4 rotation so knuckles catch the anime lighting
-      rig.armRoot.position.set(armX, Math.sin(reach * Math.PI) * 0.12 - pullEase * 0.08, 0);
+      rig.armRoot.position.set(armX, Math.sin(reach * Math.PI) * 0.1 - pull * 0.04, 0);
       rig.armRoot.rotation.set(
-        0.22 - curl * 0.1,
-        -0.38 + reach * 0.22 + curl * 0.18,
-        -0.08 + Math.sin(reach * Math.PI) * 0.06 - curl * 0.06
+        0.2 - curl * 0.08,
+        -0.34 + reach * 0.22 + curl * 0.16,
+        -0.06 + Math.sin(reach * Math.PI) * 0.05 - curl * 0.05
       );
 
-      // Curl all 4 articulated fingers (MCP, PIP, DIP) smoothly to grab the triangle!
+      // Curl all 4 articulated fingers (MCP, PIP, DIP) smoothly to clamp onto the triangle edge
       rig.fingers.forEach((f, idx) => {
         const stagger = Math.max(0, Math.min(1, curl * 1.18 - idx * 0.06));
-        // Reach slightly open -> curl sharply inward (around Y axis toward palm Z-)
         const openBias = (1 - curl) * 0.14;
         f.mcp.rotation.y = -openBias + stagger * 0.92;
         f.pip.rotation.y = stagger * 1.18;
