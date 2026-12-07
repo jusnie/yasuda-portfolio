@@ -182,14 +182,11 @@ export default function ScrollEffects() {
           .to(".stage", { y: -170, opacity: 0, duration: 0.45, ease: "power2.in" }, 0.55);
       }
 
-      // 2. Featured work horizontal slide (0..0.64) -> silky pure white edge-circle
-      //    glide-in (0.64..0.78) -> continuous expo.inOut full-screen expansion (0.76..1.0)
+      // 2. Featured work horizontal slide (0..0.62) -> WebGL watery liquid edge bulge & flood (0.62..1.0)
       const track = document.querySelector(".track");
       const work = document.querySelector(".horizontal");
       if (track && work) {
-        if (edgeFill) {
-          gsap.set(edgeFill, { x: 0, yPercent: -50, scaleX: 0, scaleY: 0.55, opacity: 0 });
-        }
+        const liquidProxy = { p: 0 };
 
         const workTl = gsap.timeline({
           scrollTrigger: {
@@ -199,14 +196,15 @@ export default function ScrollEffects() {
             scrub: 0.75,
             invalidateOnRefresh: true,
             onUpdate: (self) => {
-              if (edgeGesture) {
-                edgeGesture.style.pointerEvents = self.progress > 0.68 ? "auto" : "none";
-              }
               if (self.progress >= 0.965 && !transitioning) {
                 transitioning = true;
                 lenis.stop();
+                window.__setEdgeLiquid?.(1);
                 router.push("/projects");
               }
+            },
+            onLeaveBack: () => {
+              if (!transitioning) window.__setEdgeLiquid?.(0);
             },
           },
         });
@@ -217,36 +215,24 @@ export default function ScrollEffects() {
           {
             x: () => -Math.max(0, track.scrollWidth - window.innerWidth),
             ease: "none",
-            duration: 0.64,
+            duration: 0.62,
           },
           0
         );
 
-        // White edge bump bulges cleanly out of the right bezel (zero gap from screen edge)
-        if (edgeFill) {
-          workTl.to(
-            edgeFill,
-            {
-              scaleX: 1,
-              scaleY: 1,
-              opacity: 1,
-              duration: 0.14,
-              ease: "power3.out",
+        // Smoothly drive the WebGL watery liquid bulge from right edge -> full-screen flood
+        workTl.to(
+          liquidProxy,
+          {
+            p: 1,
+            duration: 0.38,
+            ease: "none",
+            onUpdate: () => {
+              if (!transitioning) window.__setEdgeLiquid?.(liquidProxy.p);
             },
-            0.64
-          );
-          // Bumping further expands it seamlessly from the right edge across the entire screen
-          workTl.to(
-            edgeFill,
-            {
-              scaleX: () => getExpandScale(),
-              scaleY: () => getExpandScale(),
-              duration: 0.24,
-              ease: "expo.inOut",
-            },
-            0.76
-          );
-        }
+          },
+          0.62
+        );
       }
 
       // 3. Journey line draw (below #work in DOM order).

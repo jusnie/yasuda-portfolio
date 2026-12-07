@@ -1,6 +1,7 @@
 import Link from "next/link";
 import HeroCard from "../components/HeroCard";
 import LiquidIntro from "../components/LiquidIntro";
+import EdgeLiquidTransition from "../components/EdgeLiquidTransition";
 import ScrollEffects from "../components/ScrollEffects";
 import CopyEmail from "../components/CopyEmail";
 import Spotlight from "../components/Spotlight";
@@ -28,15 +29,8 @@ export default function Home() {
       <ScrollEffects />
       <div className="top-fade" aria-hidden="true" />
 
-      {/* Pure minimal white circle gliding from right edge, then expanding smoothly full-screen */}
-      <div className="edge-gesture" id="edgeGesture" aria-hidden="true">
-        <button
-          type="button"
-          className="edge-bubble__fill"
-          id="edgeBubbleFill"
-          aria-label="Open all projects and live demos"
-        />
-      </div>
+      {/* Pure GPU WebGL watery liquid edge transition to /projects */}
+      <EdgeLiquidTransition />
 
       <main id="main">
         <header className="hero">
