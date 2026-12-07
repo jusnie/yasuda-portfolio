@@ -26,14 +26,14 @@ export default function ScrollEffects() {
     const edgeFill = document.getElementById("edgeBubbleFill");
     let transitioning = false;
 
-    const getExpandScale = () => (Math.hypot(window.innerWidth, window.innerHeight) * 2.25) / 56;
+    const getExpandScale = () => Math.max((window.innerWidth * 2.4) / 48, (window.innerHeight * 2.2) / 120);
 
     const commitEdgeTransition = () => {
       if (transitioning || !edgeFill) return;
       transitioning = true;
       gsap.to(edgeFill, {
-        x: -20,
-        scale: getExpandScale(),
+        scaleX: getExpandScale(),
+        scaleY: getExpandScale(),
         opacity: 1,
         duration: 0.65,
         ease: "expo.inOut",
@@ -188,7 +188,7 @@ export default function ScrollEffects() {
       const work = document.querySelector(".horizontal");
       if (track && work) {
         if (edgeFill) {
-          gsap.set(edgeFill, { x: 72, yPercent: -50, scale: 0.35, opacity: 0 });
+          gsap.set(edgeFill, { x: 0, yPercent: -50, scaleX: 0, scaleY: 0.55, opacity: 0 });
         }
 
         const workTl = gsap.timeline({
@@ -222,24 +222,25 @@ export default function ScrollEffects() {
           0
         );
 
-        // Pure small 56px white circle glides smoothly in from the right bezel
+        // White edge bump bulges cleanly out of the right bezel (zero gap from screen edge)
         if (edgeFill) {
           workTl.to(
             edgeFill,
             {
-              x: -22,
-              scale: 1,
+              scaleX: 1,
+              scaleY: 1,
               opacity: 1,
               duration: 0.14,
               ease: "power3.out",
             },
             0.64
           );
-          // Seamless continuous expansion into a full-screen #f7f5ef wash
+          // Bumping further expands it seamlessly from the right edge across the entire screen
           workTl.to(
             edgeFill,
             {
-              scale: () => getExpandScale(),
+              scaleX: () => getExpandScale(),
+              scaleY: () => getExpandScale(),
               duration: 0.24,
               ease: "expo.inOut",
             },

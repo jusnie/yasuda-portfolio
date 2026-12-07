@@ -811,7 +811,7 @@ footer {
   color: var(--accent);
 }
 
-/* ---- Pure Minimal Mobile-Gesture Right-Edge Circle Transition ---- */
+/* ---- Flush Right-Edge White Gesture Bump Transition ---- */
 .edge-gesture {
   position: fixed;
   inset: 0;
@@ -824,12 +824,13 @@ footer {
   position: absolute;
   right: 0;
   top: 50%;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
+  width: 48px;
+  height: 120px;
+  border-radius: 999px 0 0 999px;
   border: none;
   background: var(--paper);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
+  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.32);
+  transform-origin: right center;
   cursor: pointer;
   pointer-events: auto;
   will-change: transform, opacity;
