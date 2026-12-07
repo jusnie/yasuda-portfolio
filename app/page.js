@@ -28,19 +28,16 @@ export default function Home() {
       <ScrollEffects />
       <div className="top-fade" aria-hidden="true" />
 
-      {/* Mobile-style right-edge curved white gesture transition to /projects */}
+      {/* Compact mobile-gesture white circle peeking from the right edge, then expanding full-screen */}
       <div className="edge-gesture" id="edgeGesture" aria-hidden="true">
-        <svg className="edge-gesture__svg" viewBox="0 0 100 100" preserveAspectRatio="none">
-          <path id="edgeGesturePath" d="M 100 0 L 100 0 Q 100 50 100 100 L 100 100 Z" fill="#f7f5ef" />
-        </svg>
+        <div className="edge-bubble__fill" id="edgeBubbleFill" />
         <button
           type="button"
-          className="edge-gesture__handle"
+          className="edge-bubble__btn"
           id="edgeGestureHandle"
-          aria-label="Slide to open all projects and demos"
+          aria-label="Open all projects and live demos"
         >
-          <span className="edge-gesture__arrow">→</span>
-          <small>DEMOS</small>
+          <span className="edge-bubble__arrow">→</span>
         </button>
       </div>
 

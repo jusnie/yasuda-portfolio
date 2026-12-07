@@ -23,60 +23,54 @@ export default function ScrollEffects() {
     router.prefetch("/projects");
 
     const edgeGesture = document.getElementById("edgeGesture");
-    const edgePath = document.getElementById("edgeGesturePath");
+    const edgeFill = document.getElementById("edgeBubbleFill");
     const edgeHandle = document.getElementById("edgeGestureHandle");
     let transitioning = false;
 
-    // Renders the mobile-style curved white sheet pulling in from the right edge (p: 0..1)
+    // Compact mobile-gesture circle (64px) slides in from right edge (p: 0..0.45),
+    // then expands smoothly to cover the entire viewport (p: 0.45..1.0).
     const renderEdgeGesture = (rawP) => {
-      if (!edgeGesture || !edgePath) return;
+      if (!edgeGesture || !edgeFill || !edgeHandle) return;
       const p = Math.max(0, Math.min(1, rawP));
       if (p <= 0.002) {
         edgeGesture.style.pointerEvents = "none";
-        edgePath.setAttribute("d", "M 100 0 L 100 0 Q 100 50 100 100 L 100 100 Z");
-        if (edgeHandle) {
-          edgeHandle.style.opacity = "0";
-          edgeHandle.style.transform = "translate3d(48px, -50%, 0) scale(0.85)";
-        }
+        edgeFill.style.opacity = "0";
+        edgeFill.style.transform = "translate3d(72px, -50%, 0) scale(0.4)";
+        edgeHandle.style.opacity = "0";
+        edgeHandle.style.transform = "translate3d(72px, -50%, 0) scale(0.6)";
         return;
       }
 
-      let edgeX = 100;
-      let ctrlX = 100;
-
-      if (p < 0.42) {
-        // Elastic edge-pull pill peeking inward from the right screen bezel
-        const u = p / 0.42;
+      if (p < 0.45) {
+        // Phase 1: Small compact mobile-gesture white circle peeks out from right edge
+        const u = p / 0.45;
         const ease = 1 - Math.pow(1 - u, 3);
-        edgeX = 100 - ease * 3.5;
-        ctrlX = 100 - ease * 34;
+        const tx = (1 - ease) * 76 - 20; // slides cleanly in from right bezel to 20px inset
+        const sc = 0.55 + ease * 0.45;
         edgeGesture.style.pointerEvents = u > 0.25 ? "auto" : "none";
-        if (edgeHandle) {
-          edgeHandle.style.opacity = String(Math.min(1, u * 1.4));
-          edgeHandle.style.transform = `translate3d(${(1 - ease) * 44 - 14}px, -50%, 0) scale(${0.88 + ease * 0.12})`;
-        }
+        edgeFill.style.opacity = String(Math.min(1, u * 1.6));
+        edgeFill.style.transform = `translate3d(${tx.toFixed(1)}px, -50%, 0) scale(${sc.toFixed(3)})`;
+        edgeHandle.style.opacity = String(Math.min(1, u * 1.6));
+        edgeHandle.style.transform = `translate3d(${tx.toFixed(1)}px, -50%, 0) scale(${sc.toFixed(3)})`;
       } else {
-        // Gesture commits: curved white sheet slides smoothly right-to-left across the screen
-        const t = (p - 0.42) / 0.58;
-        const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-        edgeX = 96.5 * (1 - ease);
-        const bow = Math.sin(ease * Math.PI) * 32;
-        ctrlX = Math.max(-20, edgeX - bow);
+        // Phase 2: Small white circle expands big to cover the entire screen
+        const t = (p - 0.45) / 0.55;
+        const ease = t * t * (3 - 2 * t);
+        const maxDiag = Math.hypot(window.innerWidth, window.innerHeight);
+        const targetScale = (maxDiag * 2.2) / 64;
+        const sc = 1 + Math.pow(ease, 1.55) * (targetScale - 1);
         edgeGesture.style.pointerEvents = "auto";
-        if (edgeHandle) {
-          const fade = Math.max(0, 1 - t * 2.4);
-          edgeHandle.style.opacity = String(fade);
-          edgeHandle.style.transform = `translate3d(${-14 - ease * 120}px, -50%, 0) scale(${1 + t * 0.1})`;
-        }
-      }
+        edgeFill.style.opacity = "1";
+        edgeFill.style.transform = `translate3d(-20px, -50%, 0) scale(${sc.toFixed(3)})`;
 
-      edgePath.setAttribute(
-        "d",
-        `M 100 0 L ${edgeX.toFixed(2)} 0 Q ${ctrlX.toFixed(2)} 50 ${edgeX.toFixed(2)} 100 L 100 100 Z`
-      );
+        // Arrow fades gently out as the circle expands
+        const arrowOpacity = Math.max(0, 1 - t * 3.2);
+        edgeHandle.style.opacity = String(arrowOpacity);
+        edgeHandle.style.transform = `translate3d(${(-20 - t * 18).toFixed(1)}px, -50%, 0) scale(${(1 + t * 0.2).toFixed(3)})`;
+      }
     };
 
-    const commitEdgeTransition = (startP = 0.42) => {
+    const commitEdgeTransition = (startP = 0.45) => {
       if (transitioning) return;
       transitioning = true;
       const proxy = { p: startP };
@@ -89,7 +83,7 @@ export default function ScrollEffects() {
       });
     };
 
-    const onHandleClick = () => commitEdgeTransition(0.42);
+    const onHandleClick = () => commitEdgeTransition(0.45);
     edgeHandle?.addEventListener("click", onHandleClick);
 
     if (calm) {
