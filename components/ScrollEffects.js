@@ -164,14 +164,29 @@ export default function ScrollEffects() {
         });
       }, 700);
 
-      // Journey line draw.
-      gsap.to(".timeline", {
-        "--fill": 1,
-        ease: "none",
-        scrollTrigger: { trigger: ".timeline", start: "top 78%", end: "bottom 55%", scrub: true },
-      });
+      // 1. Hero pin hand-off (MUST be created BEFORE sections below it in DOM order
+      //    so pinSpacing is accounted for in #work's start/end positions).
+      const hero = document.querySelector(".hero");
+      if (hero) {
+        const heroTl = gsap.timeline({
+          scrollTrigger: {
+            trigger: hero,
+            start: "top top",
+            end: "+=60%",
+            scrub: 0.6,
+            pin: true,
+            pinSpacing: true,
+            anticipatePin: 1,
+          },
+        });
 
-      // Featured work horizontal slide -> bump into White Circle Portal -> expand to /projects
+        heroTl
+          .to(".hero__meta, .hero__cue", { opacity: 0, y: 10, duration: 0.25, ease: "power1.out" }, 0)
+          .to(".stage", { y: -24, duration: 0.6, ease: "power2.inOut" }, 0)
+          .to(".stage", { y: -170, opacity: 0, duration: 0.45, ease: "power2.in" }, 0.55);
+      }
+
+      // 2. Featured work horizontal slide -> bump into White Circle Portal -> expand to /projects
       const track = document.querySelector(".track");
       const work = document.querySelector(".horizontal");
       if (track && work) {
@@ -232,27 +247,16 @@ export default function ScrollEffects() {
         }
       }
 
-      // Hero pin hand-off.
-      const hero = document.querySelector(".hero");
-      if (hero) {
-        const heroTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: hero,
-            start: "top top",
-            end: "+=60%",
-            scrub: 0.6,
-            pin: true,
-            pinSpacing: true,
-            anticipatePin: 1,
-          },
-        });
-
-        heroTl
-          .to(".hero__meta, .hero__cue", { opacity: 0, y: 10, duration: 0.25, ease: "power1.out" }, 0)
-          .to(".stage", { y: -24, duration: 0.6, ease: "power2.inOut" }, 0)
-          .to(".stage", { y: -170, opacity: 0, duration: 0.45, ease: "power2.in" }, 0.55);
-      }
+      // 3. Journey line draw (below #work in DOM order).
+      gsap.to(".timeline", {
+        "--fill": 1,
+        ease: "none",
+        scrollTrigger: { trigger: ".timeline", start: "top 78%", end: "bottom 55%", scrub: true },
+      });
     });
+
+    ScrollTrigger.sort();
+    ScrollTrigger.refresh();
 
     if (document.fonts?.ready) {
       document.fonts.ready.then(() => ScrollTrigger.refresh());
