@@ -29,6 +29,21 @@ float sdCircle(vec2 p, vec2 c, float r) {
   return length(p - c) - r;
 }
 
+// Exact 2D triangle SDF (Inigo Quilez)
+float sdTriangle(vec2 p, vec2 p0, vec2 p1, vec2 p2) {
+  vec2 e0 = p1 - p0, e1 = p2 - p1, e2 = p0 - p2;
+  vec2 v0 = p - p0, v1 = p - p1, v2 = p - p2;
+  vec2 pq0 = v0 - e0 * clamp(dot(v0, e0) / dot(e0, e0), 0.0, 1.0);
+  vec2 pq1 = v1 - e1 * clamp(dot(v1, e1) / dot(e1, e1), 0.0, 1.0);
+  vec2 pq2 = v2 - e2 * clamp(dot(v2, e2) / dot(e2, e2), 0.0, 1.0);
+  float s = sign(e0.x * e2.y - e0.y * e2.x);
+  vec2 d = min(min(
+    vec2(dot(pq0, pq0), s * (v0.x * e0.y - v0.y * e0.x)),
+    vec2(dot(pq1, pq1), s * (v1.x * e1.y - v1.y * e1.x))),
+    vec2(dot(pq2, pq2), s * (v2.x * e2.y - v2.y * e2.x)));
+  return -sqrt(d.x) * sign(d.y);
+}
+
 void main() {
   if (u_p <= 0.001) {
     gl_FragColor = vec4(0.0);
@@ -39,33 +54,41 @@ void main() {
   vec2 p = vec2((v_uv.x - 0.5) * aspect, v_uv.y - 0.5);
   float rightX = aspect * 0.5;
 
-  // Phase 1 (0..0.42): tiny localized watery droplet bulge (~55px) on the right edge
-  // Phase 2 (0.42..1.0): expands smoothly from small -> big with living water ripples to fill the screen
+  // Phase 1 (0..0.42): small watery liquid triangle peeking inward from the right edge
+  // Phase 2 (0.42..1.0): swells smoothly from small -> full-screen with living water ripples
   float peek = smoothstep(0.0, 0.42, u_p);
   float flood = smoothstep(0.40, 1.0, u_p);
-  float floodEase = pow(flood, 1.9);
+  float floodEase = pow(flood, 1.85);
 
-  // Living water surface ripples along the liquid front (scale with size, fade out at 100%)
-  float rippleScale = mix(0.35, 1.0, flood) * (1.0 - smoothstep(0.86, 1.0, u_p));
-  float waveAmp = (0.012 + 0.022 * sin(u_p * 3.14159)) * rippleScale;
-  float wave =
-    sin(p.y * 10.0 - u_time * 4.4) * waveAmp +
-    sin(p.y * 19.0 + u_time * 3.2) * (waveAmp * 0.42);
+  // Living watery surface ripples along the angled triangle edges
+  float rippleScale = mix(0.38, 1.0, flood) * (1.0 - smoothstep(0.86, 1.0, u_p));
+  float waveAmp = (0.011 + 0.022 * sin(u_p * 3.14159)) * rippleScale;
+  float waveX =
+    sin(p.y * 11.0 - u_time * 4.5) * waveAmp +
+    sin(p.y * 20.0 + u_time * 3.3) * (waveAmp * 0.4);
+  float waveY = cos(p.x * 10.0 - u_time * 3.8) * (waveAmp * 0.45);
+  vec2 wp = p + vec2(waveX, waveY);
 
-  // Small watery droplet anchored flush to the center-right edge, swelling from tiny -> huge
-  float bulgeR = mix(0.0, 0.058, peek) + floodEase * (aspect * 1.28 + 0.65);
-  float bulgeX = rightX + mix(0.028, 0.014, peek) - floodEase * (aspect * 0.18);
-  float dMain = sdCircle(p + vec2(wave, 0.0), vec2(bulgeX, 0.0), bulgeR);
+  // Small-to-big watery triangle pointing left from the right bezel (base flush at rightX)
+  float triW = mix(0.0, 0.068, peek) + floodEase * (aspect * 1.45 + 0.75);
+  float triH = mix(0.0, 0.072, peek) + floodEase * (1.55 + aspect * 0.55);
+  float baseX = rightX + 0.03;
 
-  // Two tiny sticky micro-beads hugging the right bezel for watery surface tension
-  float beadY1 = 0.048 + sin(u_time * 2.6) * 0.012 + floodEase * 0.28;
-  float beadY2 = -0.048 + cos(u_time * 2.3) * 0.012 - floodEase * 0.28;
-  float beadR = mix(0.0, 0.024, peek) + floodEase * 0.42;
-  float dB1 = sdCircle(p + vec2(wave * 0.7, 0.0), vec2(rightX + 0.015 - floodEase * 0.12, beadY1), beadR);
-  float dB2 = sdCircle(p + vec2(wave * 0.7, 0.0), vec2(rightX + 0.015 - floodEase * 0.12, beadY2), beadR * 0.92);
+  vec2 vTip = vec2(baseX - triW, 0.0);
+  vec2 vTop = vec2(baseX, triH);
+  vec2 vBot = vec2(baseX, -triH);
 
-  float k = mix(0.036, 0.14, floodEase);
-  float d = smin(dMain, dB1, k);
+  // Soft liquid corner rounding so the triangle tip feels fluid and watery
+  float cornerR = mix(0.018, 0.085, floodEase) * peek;
+  float dTri = sdTriangle(wp, vTip, vTop, vBot) - cornerR;
+
+  // Two tiny sticky liquid beads hugging the triangle's bezel base for surface tension
+  float beadR = mix(0.0, 0.018, peek) + floodEase * 0.25;
+  float dB1 = sdCircle(wp, vec2(rightX + 0.012, triH * 0.65 + sin(u_time * 2.5) * 0.008), beadR);
+  float dB2 = sdCircle(wp, vec2(rightX + 0.012, -triH * 0.65 + cos(u_time * 2.2) * 0.008), beadR);
+
+  float k = mix(0.028, 0.12, floodEase);
+  float d = smin(dTri, dB1, k);
   d = smin(d, dB2, k);
 
   // Anti-aliased crisp 2D flat liquid edge in exact #f7f5ef (paper white)
