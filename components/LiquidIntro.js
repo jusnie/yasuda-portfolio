@@ -20,6 +20,14 @@ export default function LiquidIntro() {
       setDone(true);
     };
 
+    // Skip intro when returning from /projects or when reduced motion is preferred
+    const skipIntro = sessionStorage.getItem("yasuda:skip-intro") === "1";
+    if (skipIntro) {
+      sessionStorage.removeItem("yasuda:skip-intro");
+      finishNow();
+      return;
+    }
+
     // Respect reduced-motion preference
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       finishNow();
