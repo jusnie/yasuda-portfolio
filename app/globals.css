@@ -811,7 +811,7 @@ footer {
   color: var(--accent);
 }
 
-/* ---- Compact Mobile-Gesture Right-Edge Circle Transition ---- */
+/* ---- Pure Minimal Mobile-Gesture Right-Edge Circle Transition ---- */
 .edge-gesture {
   position: fixed;
   inset: 0;
@@ -824,41 +824,15 @@ footer {
   position: absolute;
   right: 0;
   top: 50%;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.42);
-  transform: translate3d(72px, -50%, 0) scale(0.4);
-  opacity: 0;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-
-.edge-bubble__btn {
-  position: absolute;
-  right: 0;
-  top: 50%;
-  width: 64px;
-  height: 64px;
+  width: 56px;
+  height: 56px;
   border-radius: 50%;
   border: none;
-  background: transparent;
-  color: var(--ink);
-  display: grid;
-  place-items: center;
+  background: var(--paper);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.38);
   cursor: pointer;
-  transform: translate3d(72px, -50%, 0) scale(0.6);
-  opacity: 0;
   pointer-events: auto;
   will-change: transform, opacity;
-}
-
-.edge-bubble__arrow {
-  font-size: 24px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--ink);
 }
 
 /* ==========================================================================

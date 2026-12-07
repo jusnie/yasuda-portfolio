@@ -28,17 +28,14 @@ export default function Home() {
       <ScrollEffects />
       <div className="top-fade" aria-hidden="true" />
 
-      {/* Compact mobile-gesture white circle peeking from the right edge, then expanding full-screen */}
+      {/* Pure minimal white circle gliding from right edge, then expanding smoothly full-screen */}
       <div className="edge-gesture" id="edgeGesture" aria-hidden="true">
-        <div className="edge-bubble__fill" id="edgeBubbleFill" />
         <button
           type="button"
-          className="edge-bubble__btn"
-          id="edgeGestureHandle"
+          className="edge-bubble__fill"
+          id="edgeBubbleFill"
           aria-label="Open all projects and live demos"
-        >
-          <span className="edge-bubble__arrow">→</span>
-        </button>
+        />
       </div>
 
       <main id="main">
