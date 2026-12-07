@@ -19,11 +19,11 @@ export default function PhClock() {
   }, []);
 
   return (
-    <p className="hero__meta" aria-label="Philippine Standard Time">
+    <div className="hero__meta" aria-label="Philippine Standard Time">
       <i className="hero__dot" aria-hidden="true" />
       <span>PH</span>
       <span className="hero__sep" aria-hidden="true" />
       <time>{time || "--:--:--"}</time>
-    </p>
+    </div>
   );
 }

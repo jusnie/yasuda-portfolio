@@ -164,6 +164,18 @@ html {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   flex-shrink: 0;
+  -webkit-text-size-adjust: none;
+  text-size-adjust: none;
+}
+
+.hero__meta span,
+.hero__meta time,
+.hero__cue span {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.08em;
 }
 
 .hero__dot {
