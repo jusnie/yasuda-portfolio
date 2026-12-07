@@ -135,63 +135,83 @@ html {
   background: linear-gradient(var(--bg) 0%, rgba(18, 19, 23, 0.7) 55%, transparent 100%);
 }
 
-/* Hero: the badge is the only object in the room. */
+/* Hero: full-viewport room with generous stage bleed so dragged lanyard never clips. */
 .hero {
   position: relative;
-  min-height: clamp(520px, 88svh, 760px);
-  overflow: hidden;
+  min-height: 100svh;
+  overflow: visible;
   display: flex;
   align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   padding: 24px clamp(20px, 5vw, 72px) 32px;
 }
 
 .hero__meta {
   position: relative;
-  z-index: 3;
-  display: flex;
+  z-index: 2;
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   color: var(--text-3);
-  text-transform: lowercase;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.hero__meta span {
+.hero__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.hero__sep {
   display: inline-block;
   width: 1px;
-  height: 12px;
+  height: 11px;
   background: var(--line-2);
 }
 
 .hero__cue {
   position: relative;
   margin-left: auto;
-  z-index: 3;
+  z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 12px;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--text-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: color var(--fast) var(--ease);
+}
+
+.hero__cue:hover {
+  color: var(--paper);
 }
 
 .hero__cue svg {
   width: 14px;
   height: 14px;
   stroke: currentColor;
-  stroke-width: 1.5;
+  stroke-width: 1.6;
   fill: none;
 }
 
-/* Full-width Three.js canvas so the swinging/dragged ID card never clips at the edges. */
+/* Generous Three.js canvas layered ABOVE hero bottom text so the 3D lanyard covers it
+   when dragged, and extends below the hero fold so the card never gets cut off. */
 .stage {
   position: absolute;
-  inset: 0;
+  inset: -4% 0 -22% 0;
   width: 100%;
-  z-index: 1;
+  z-index: 4;
 }
 
 /* Skills strip: the same list as the chips, set as a quiet ticker line. */
@@ -665,7 +685,7 @@ footer {
   }
 
   .hero {
-    min-height: 88svh;
+    min-height: 100svh;
   }
 
   .card {

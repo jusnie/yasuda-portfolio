@@ -5,6 +5,7 @@ import EdgeLiquidTransition from "../components/EdgeLiquidTransition";
 import ScrollEffects from "../components/ScrollEffects";
 import CopyEmail from "../components/CopyEmail";
 import Spotlight from "../components/Spotlight";
+import PhClock from "../components/PhClock";
 import { profile, projects, skills, services, journey } from "./data";
 
 const ArrowUp = () => (
@@ -40,11 +41,9 @@ export default function Home() {
           <div className="stage">
             <HeroCard />
           </div>
-          <p className="hero__meta">
-            {profile.name} <span /> {profile.role}
-          </p>
+          <PhClock />
           <a className="hero__cue" href="#work">
-            Scroll
+            <span>Scroll</span>
             <ArrowDown />
           </a>
         </header>
