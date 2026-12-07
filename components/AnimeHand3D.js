@@ -154,31 +154,7 @@ function buildAnimeArm(toonGrad) {
   th2.position.x = 0.18;
   thumbTip.add(th2);
 
-  // Small watery white droplets that slide/fling off the hand as it pulls the liquid left
-  const waterMat = new THREE.MeshToonMaterial({
-    color: 0xf7f5ef,
-    gradientMap: toonGrad,
-  });
-
-  const splashGroup = new THREE.Group();
-  handRoot.add(splashGroup);
-
-  const dropSpecs = [
-    { x0: 1.18, y0: 0.24, z0: 0.14, vx: -0.95, vy: 0.62, r: 0.068, delay: 0.0 },
-    { x0: 1.22, y0: -0.2, z0: 0.12, vx: -1.1, vy: -0.58, r: 0.062, delay: 0.04 },
-    { x0: 1.14, y0: 0.36, z0: 0.08, vx: -0.68, vy: 0.88, r: 0.048, delay: 0.08 },
-    { x0: 1.16, y0: -0.34, z0: 0.08, vx: -0.74, vy: -0.82, r: 0.045, delay: 0.1 },
-    { x0: 1.2, y0: 0.06, z0: 0.18, vx: -1.35, vy: 0.22, r: 0.052, delay: 0.02 },
-    { x0: 1.12, y0: -0.08, z0: 0.16, vx: -1.25, vy: -0.26, r: 0.042, delay: 0.12 },
-  ];
-  const dropMeshes = dropSpecs.map((d) => {
-    const m = new THREE.Mesh(new THREE.SphereGeometry(d.r, 10, 8), waterMat);
-    m.visible = false;
-    splashGroup.add(m);
-    return { mesh: m, spec: d };
-  });
-
-  return { armRoot, handRoot, fingers, thumbBase, thumbTip, dropMeshes };
+  return { armRoot, handRoot, fingers, thumbBase, thumbTip };
 }
 
 export default function AnimeHand3D() {
@@ -200,7 +176,7 @@ export default function AnimeHand3D() {
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
     camera.position.set(0, 0, 8.5);
 
-    // Clean anime key light + subtle vermilion rim light (no white reflection washout)
+    // Clean anime key light + subtle vermilion rim light (only affects hand toon shader)
     const ambient = new THREE.AmbientLight(0xffffff, 0.72);
     const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.25);
     keyLight.position.set(-2.5, 4.5, 6);
@@ -211,6 +187,40 @@ export default function AnimeHand3D() {
     const toonGrad = makeToonGradient();
     const rig = buildAnimeArm(toonGrad);
     scene.add(rig.armRoot);
+
+    // Unlit watery droplet materials (immune to red rim light -> pure #f7f5ef & #121317)
+    const whiteDropMat = new THREE.MeshBasicMaterial({
+      color: 0xf7f5ef,
+      transparent: true,
+      opacity: 0.92,
+    });
+    const darkDropMat = new THREE.MeshBasicMaterial({
+      color: 0x121317,
+      transparent: true,
+      opacity: 0.88,
+    });
+    const dropGeo = new THREE.SphereGeometry(1, 10, 8);
+
+    // Velocity-driven droplet pool: 6 watery white (left/dark side) + 6 watery dark (right/white side)
+    const pool = Array.from({ length: 12 }, (_, idx) => {
+      const isRightSide = idx >= 6;
+      const mesh = new THREE.Mesh(dropGeo, isRightSide ? darkDropMat : whiteDropMat);
+      mesh.visible = false;
+      scene.add(mesh);
+      return {
+        mesh,
+        isRightSide,
+        active: false,
+        life: 0,
+        maxLife: 0.28,
+        x: 0,
+        y: 0,
+        z: 0.25,
+        vx: 0,
+        vy: 0,
+        r: 0.04,
+      };
+    });
 
     let viewHalfW = 4;
     let viewAspect = 1;
@@ -233,7 +243,6 @@ export default function AnimeHand3D() {
       return t * t * (3 - 2 * t);
     };
 
-    // Exact match to EdgeLiquidTransition.js GLSL tip X position in Three.js world space
     const getTriangleTipWorldX = (p) => {
       const peek = smooth(0.0, 0.22, p);
       const gripTug = smooth(0.48, 0.62, p) * (1.0 - smooth(0.62, 0.72, p));
@@ -249,11 +258,62 @@ export default function AnimeHand3D() {
     };
 
     let currentP = 0;
+    let prevP = 0;
+    let smoothVel = 0;
+    let spawnAcc = 0;
+    let spawnCounter = 0;
+    let lastNow = performance.now();
     let raf = 0;
     let alive = true;
 
-    const renderPose = (p) => {
+    const spawnDroplet = (isRightSide, tipX, handScale, speedFactor) => {
+      const d = pool.find((item) => !item.active && item.isRightSide === isRightSide);
+      if (!d) return;
+      spawnCounter++;
+      // Deterministic pseudo-variation (no unseeded jitter spikes)
+      const h1 = Math.sin(spawnCounter * 12.9898) * 0.5 + 0.5;
+      const h2 = Math.cos(spawnCounter * 78.233) * 0.5 + 0.5;
+
+      d.active = true;
+      d.life = 0;
+      d.maxLife = 0.22 + h1 * 0.12;
+      d.r = (0.032 + h2 * 0.032) * handScale;
+
+      if (isRightSide) {
+        // Dark watery droplet sliding across the white triangle to the right
+        d.x = tipX + (0.14 + h1 * 0.22) * handScale;
+        d.y = (h2 - 0.5) * 0.85 * handScale;
+        d.z = 0.22;
+        d.vx = (1.1 + h1 * 1.2) * handScale * speedFactor;
+        d.vy = (h2 - 0.5) * 1.4 * handScale;
+      } else {
+        // Pure watery white droplet sliding left over the dark background
+        d.x = tipX - (0.08 + h1 * 0.14) * handScale;
+        d.y = (h2 - 0.5) * 0.75 * handScale;
+        d.z = 0.26;
+        d.vx = -(1.4 + h1 * 1.5) * handScale * speedFactor;
+        d.vy = (h2 - 0.5) * 1.6 * handScale;
+      }
+      d.mesh.visible = true;
+    };
+
+    const stepFrame = (now) => {
+      raf = 0;
+      if (!alive) return;
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000));
+      lastNow = now;
+
+      const p = currentP;
+      const instVel = Math.abs(p - prevP) / dt;
+      prevP = p;
+      // Fast attack when scrolling, crisp decay (~180ms) when stopped
+      smoothVel = instVel > smoothVel ? instVel * 0.65 + smoothVel * 0.35 : smoothVel * Math.exp(-dt * 12);
+
       if (p <= 0.14 || p >= 0.995) {
+        pool.forEach((d) => {
+          d.active = false;
+          d.mesh.visible = false;
+        });
         renderer.clear();
         return;
       }
@@ -261,18 +321,13 @@ export default function AnimeHand3D() {
       const handScale = Math.min(1.05, Math.max(0.58, viewHalfW * 0.28));
       rig.armRoot.scale.setScalar(handScale);
 
-      // Beat 2 (0.18 -> 0.48): Arm reaches smoothly from the left edge right into the triangle tip
       const reach = smooth(0.18, 0.48, p);
-      // Beat 3 (0.46 -> 0.62): Fingers curl tightly onto the white liquid edge
       const curl = smooth(0.46, 0.62, p);
-      // Beat 4 (0.62 -> 1.00): Arm pulls left — stays 100% attached to the watery triangle tip
       const pull = smooth(0.62, 1.0, p);
 
       const tipX = getTriangleTipWorldX(p);
-      // Verified zero-gap attachment across mobile & desktop
       const attachedArmX = tipX - 0.48 * handScale;
       const startX = -viewHalfW - 2.6 * handScale;
-
       const armX = pull > 0 ? attachedArmX : startX + (attachedArmX - startX) * reach;
 
       rig.armRoot.position.set(armX, Math.sin(reach * Math.PI) * 0.06 - pull * 0.02, 0);
@@ -282,7 +337,6 @@ export default function AnimeHand3D() {
         -0.05 + Math.sin(reach * Math.PI) * 0.04 - curl * 0.04
       );
 
-      // Curl all 4 articulated fingers (MCP, PIP, DIP) smoothly to hold the white triangle
       rig.fingers.forEach((f, idx) => {
         const stagger = Math.max(0, Math.min(1, curl * 1.18 - idx * 0.06));
         const openBias = (1 - curl) * 0.14;
@@ -292,40 +346,62 @@ export default function AnimeHand3D() {
         f.mcp.rotation.z = f.spread * (1 - stagger * 0.72);
       });
 
-      // Opposable thumb presses inward to clamp the grip
       rig.thumbBase.rotation.y = -0.35 + curl * 0.78;
       rig.thumbBase.rotation.z = 0.58 - curl * 0.42;
       rig.thumbTip.rotation.y = curl * 0.68;
 
-      // Small amount of watery white droplets slide/fling away from the fingers as the hand pulls!
-      rig.dropMeshes.forEach(({ mesh, spec }) => {
-        const dp = Math.max(0, Math.min(1, (pull - spec.delay) / 0.55));
-        if (dp <= 0.01 || dp >= 0.99) {
-          mesh.visible = false;
-          return;
+      // Spawn two-tone watery droplets ONLY while the hand is actively pulling/moving!
+      if (pull > 0.01 && smoothVel > 0.06) {
+        const speedFactor = Math.min(1.8, 0.75 + smoothVel * 1.1);
+        spawnAcc += dt * (14 + smoothVel * 26);
+        while (spawnAcc >= 1) {
+          spawnAcc -= 1;
+          spawnDroplet(false, tipX, handScale, speedFactor); // watery white on dark left
+          spawnDroplet(true, tipX, handScale, speedFactor);  // watery dark on white right
         }
-        mesh.visible = true;
-        const ease = 1 - Math.pow(1 - dp, 2.2);
-        // Droplets slide/arc away with slight gravity drop and stretch along motion
-        mesh.position.set(
-          spec.x0 + spec.vx * ease,
-          spec.y0 + spec.vy * ease - dp * dp * 0.42,
-          spec.z0 + dp * 0.12
-        );
-        const shrink = Math.sin(dp * Math.PI);
-        mesh.scale.set(1.35 * shrink, 0.8 * shrink, 0.8 * shrink);
-      });
+      } else {
+        spawnAcc = 0;
+      }
+
+      // Advance active droplets and shrink/fade them out quickly when movement stops
+      let anyActive = false;
+      for (const d of pool) {
+        if (!d.active) continue;
+        // Fade faster if the user stopped scrolling so no frozen dots linger
+        const decayBoost = smoothVel < 0.04 ? 1.8 : 1.0;
+        d.life += dt * decayBoost;
+        if (d.life >= d.maxLife) {
+          d.active = false;
+          d.mesh.visible = false;
+          continue;
+        }
+        anyActive = true;
+        const t = d.life / d.maxLife;
+        d.x += d.vx * dt;
+        d.y += d.vy * dt;
+        d.vy -= 2.4 * dt; // subtle gravity arc
+        d.vx *= Math.exp(-dt * 3.5);
+
+        const env = Math.sin(t * Math.PI);
+        d.mesh.position.set(d.x, d.y, d.z);
+        // Elongate slightly along travel velocity so it reads as sliding liquid
+        const stretch = 1.0 + Math.min(0.85, Math.abs(d.vx) * 0.35);
+        d.mesh.scale.set(d.r * stretch * env, d.r * 0.82 * env, d.r * 0.82 * env);
+      }
 
       renderer.render(scene, camera);
+
+      // Keep ticking only while droplets are fading or velocity is still settling (0% GPU at rest)
+      if (anyActive || smoothVel > 0.01) {
+        raf = requestAnimationFrame(stepFrame);
+      }
     };
 
     const setProgress = (p) => {
       currentP = Math.max(0, Math.min(1, p));
       if (!raf && alive) {
-        raf = requestAnimationFrame(() => {
-          raf = 0;
-          if (alive) renderPose(currentP);
-        });
+        lastNow = performance.now();
+        raf = requestAnimationFrame(stepFrame);
       }
     };
 
@@ -336,6 +412,9 @@ export default function AnimeHand3D() {
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
       delete window.__setAnimeHand;
+      dropGeo.dispose();
+      whiteDropMat.dispose();
+      darkDropMat.dispose();
       toonGrad.dispose();
       renderer.dispose();
     };
