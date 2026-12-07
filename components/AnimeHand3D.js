@@ -70,22 +70,22 @@ function buildAnimeArm(toonGrad) {
   wrist.position.set(0.15, 0, 0);
   handRoot.add(wrist);
 
-  // Tapered anime palm (slightly flattened on Z, wider at knuckles)
-  const palmGeo = new THREE.BoxGeometry(0.92, 0.94, 0.34, 4, 4, 2);
+  // Tapered anime palm (softly rounded knuckles & edges so it never looks boxy)
+  const palmGeo = new THREE.BoxGeometry(0.92, 0.94, 0.34, 6, 6, 4);
   const pos = palmGeo.attributes.position;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    // Taper wrist side narrower, round edges organically
     const t = (x + 0.46) / 0.92; // 0 at wrist, 1 at knuckles
-    const yScale = 0.72 + t * 0.32;
-    const roundZ = Math.cos(Math.min(1, Math.abs(y) / 0.52) * Math.PI * 0.38);
+    const yScale = 0.72 + t * 0.28 - Math.pow(Math.max(0, t - 0.75) / 0.25, 2) * 0.08;
+    const roundZ = Math.cos(Math.min(1, Math.abs(y) / 0.5) * Math.PI * 0.42);
+    const roundX = Math.cos(Math.min(1, Math.abs(x) / 0.52) * Math.PI * 0.25);
     pos.setY(i, y * yScale);
-    pos.setZ(i, z * roundZ);
+    pos.setZ(i, z * roundZ * roundX);
   }
   palmGeo.computeVertexNormals();
-  const palm = makeInkedMesh(palmGeo, skinMat, outlineMat, 1.06);
+  const palm = makeInkedMesh(palmGeo, skinMat, outlineMat, 1.055);
   palm.position.set(0.68, 0, 0);
   handRoot.add(palm);
 
@@ -154,7 +154,42 @@ function buildAnimeArm(toonGrad) {
   th2.position.x = 0.18;
   thumbTip.add(th2);
 
-  return { armRoot, handRoot, fingers, thumbBase, thumbTip };
+  // Watery white liquid wrap & clinging droplets around the curled fingers (visible when gripping!)
+  const waterMat = new THREE.MeshPhysicalMaterial({
+    color: 0xf7f5ef,
+    emissive: 0xf7f5ef,
+    emissiveIntensity: 0.35,
+    roughness: 0.12,
+    metalness: 0.05,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    transparent: true,
+    opacity: 0.92,
+  });
+
+  const waterGripGroup = new THREE.Group();
+  waterGripGroup.position.set(1.24, 0, 0.12);
+  waterGripGroup.scale.setScalar(0.001);
+  handRoot.add(waterGripGroup);
+
+  const waterBlobs = [
+    { x: 0.1, y: 0.02, z: 0.04, r: 0.22, sx: 1.1, sy: 2.1, sz: 0.85 },
+    { x: -0.02, y: 0.28, z: 0.14, r: 0.13, sx: 1.3, sy: 0.9, sz: 0.9 },
+    { x: -0.04, y: -0.24, z: 0.12, r: 0.12, sx: 1.2, sy: 0.95, sz: 0.9 },
+    { x: 0.14, y: 0.36, z: -0.02, r: 0.09, sx: 1.0, sy: 1.4, sz: 0.9 },
+    { x: 0.12, y: -0.34, z: -0.02, r: 0.085, sx: 1.0, sy: 1.3, sz: 0.9 },
+    { x: -0.18, y: 0.12, z: 0.2, r: 0.065, sx: 1.4, sy: 0.7, sz: 0.7 },
+    { x: -0.16, y: -0.14, z: 0.18, r: 0.06, sx: 1.3, sy: 0.7, sz: 0.7 },
+  ];
+  const blobMeshes = waterBlobs.map((b) => {
+    const m = new THREE.Mesh(new THREE.SphereGeometry(b.r, 12, 10), waterMat);
+    m.position.set(b.x, b.y, b.z);
+    m.scale.set(b.sx, b.sy, b.sz);
+    waterGripGroup.add(m);
+    return { mesh: m, base: b };
+  });
+
+  return { armRoot, handRoot, fingers, thumbBase, thumbTip, waterGripGroup, blobMeshes, waterMat };
 }
 
 export default function AnimeHand3D() {
@@ -176,13 +211,15 @@ export default function AnimeHand3D() {
     const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 50);
     camera.position.set(0, 0, 8.5);
 
-    // Anime key light + subtle vermilion rim light from the right (matching #e5484d)
-    const ambient = new THREE.AmbientLight(0xffffff, 0.72);
-    const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.25);
+    // Anime key light + subtle vermilion rim light + dynamic white watery bounce light at grip
+    const ambient = new THREE.AmbientLight(0xffffff, 0.68);
+    const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.2);
     keyLight.position.set(-2.5, 4.5, 6);
-    const rimLight = new THREE.DirectionalLight(0xe5484d, 1.1);
+    const rimLight = new THREE.DirectionalLight(0xe5484d, 1.0);
     rimLight.position.set(4.5, 1.2, -1.8);
-    scene.add(ambient, keyLight, rimLight);
+    const waterLight = new THREE.PointLight(0xffffff, 0, 5.5, 1.6);
+    waterLight.position.set(2, 0, 1.4);
+    scene.add(ambient, keyLight, rimLight, waterLight);
 
     const toonGrad = makeToonGradient();
     const rig = buildAnimeArm(toonGrad);
@@ -227,6 +264,7 @@ export default function AnimeHand3D() {
     let currentP = 0;
     let raf = 0;
     let alive = true;
+    const startClock = performance.now();
 
     const renderPose = (p) => {
       if (p <= 0.14 || p >= 0.995) {
@@ -234,34 +272,35 @@ export default function AnimeHand3D() {
         return;
       }
 
-      // Responsive scale so the hand feels bold on both desktop and phone
+      const elapsed = (performance.now() - startClock) / 1000;
       const handScale = Math.min(1.05, Math.max(0.58, viewHalfW * 0.28));
       rig.armRoot.scale.setScalar(handScale);
 
-      // Beat 2 (0.18 -> 0.48): Arm reaches smoothly from the left edge to the EXACT triangle tip
+      // Beat 2 (0.18 -> 0.48): Arm reaches smoothly from the left edge right INTO the white triangle tip
       const reach = smooth(0.18, 0.48, p);
-      // Beat 3 (0.46 -> 0.62): Fingers curl tightly onto the black/white triangle border
+      // Beat 3 (0.46 -> 0.62): Fingers curl tightly onto the white liquid edge
       const curl = smooth(0.46, 0.62, p);
-      // Beat 4 (0.62 -> 1.00): Arm pulls left — stays 100% locked to the watery triangle tip!
+      // Beat 4 (0.62 -> 1.00): Arm pulls left — stays 100% locked INTO the watery triangle tip!
       const pull = smooth(0.62, 1.0, p);
 
       const tipX = getTriangleTipWorldX(p);
-      // Curled fingertips extend ~1.35 * handScale right of armRoot.x;
-      // overlapping slightly (1.22) keeps fingers physically gripped onto the white edge with zero gap!
-      const attachedArmX = tipX - 1.22 * handScale;
+      // In rig local space: handRoot.x = -0.55, knuckles = +0.57, curled fingertips = +0.80.
+      // Placing armRoot at tipX - 0.68 * handScale sinks the curled fingertips directly into
+      // the white liquid edge (zero gap on desktop & mobile!).
+      const attachedArmX = tipX - 0.68 * handScale;
       const startX = -viewHalfW - 2.6 * handScale;
 
       const armX = pull > 0 ? attachedArmX : startX + (attachedArmX - startX) * reach;
 
-      // Expressive wrist tilt & 3/4 rotation so knuckles catch the anime lighting
-      rig.armRoot.position.set(armX, Math.sin(reach * Math.PI) * 0.1 - pull * 0.04, 0);
+      // Expressive wrist tilt & 3/4 rotation so knuckles catch the white water reflection
+      rig.armRoot.position.set(armX, Math.sin(reach * Math.PI) * 0.08 - pull * 0.03, 0);
       rig.armRoot.rotation.set(
-        0.2 - curl * 0.08,
-        -0.34 + reach * 0.22 + curl * 0.16,
-        -0.06 + Math.sin(reach * Math.PI) * 0.05 - curl * 0.05
+        0.18 - curl * 0.06,
+        -0.32 + reach * 0.2 + curl * 0.14,
+        -0.05 + Math.sin(reach * Math.PI) * 0.04 - curl * 0.04
       );
 
-      // Curl all 4 articulated fingers (MCP, PIP, DIP) smoothly to clamp onto the triangle edge
+      // Curl all 4 articulated fingers (MCP, PIP, DIP) smoothly to clamp onto the white liquid
       rig.fingers.forEach((f, idx) => {
         const stagger = Math.max(0, Math.min(1, curl * 1.18 - idx * 0.06));
         const openBias = (1 - curl) * 0.14;
@@ -271,10 +310,27 @@ export default function AnimeHand3D() {
         f.mcp.rotation.z = f.spread * (1 - stagger * 0.72);
       });
 
-      // Opposable thumb presses inward to clamp the grip
+      // Opposable thumb presses inward to pinch the liquid edge
       rig.thumbBase.rotation.y = -0.35 + curl * 0.78;
       rig.thumbBase.rotation.z = 0.58 - curl * 0.42;
       rig.thumbTip.rotation.y = curl * 0.68;
+
+      // Watery white liquid wraps & clings around the curled fingers + casts bright reflection on the hand!
+      const wetGrip = smooth(0.42, 0.6, p);
+      if (wetGrip > 0.01) {
+        const s = Math.max(0.001, wetGrip * (1 + pull * 0.28));
+        rig.waterGripGroup.scale.setScalar(s);
+        rig.blobMeshes.forEach(({ mesh, base }, i) => {
+          const wobble = Math.sin(elapsed * 5.2 + i * 1.7 + p * 12) * 0.12;
+          mesh.scale.set(base.sx * (1 + wobble), base.sy * (1 - wobble * 0.7), base.sz);
+        });
+      } else {
+        rig.waterGripGroup.scale.setScalar(0.001);
+      }
+
+      // Luminous white water bounce light illuminating the fingers & palm once gripping
+      waterLight.position.set(tipX + 0.15, 0.05, 1.35);
+      waterLight.intensity = wetGrip * 4.2;
 
       renderer.render(scene, camera);
     };
