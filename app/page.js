@@ -18,15 +18,6 @@ const ArrowDown = () => (
   </svg>
 );
 
-const KatanaMark = () => (
-  <svg viewBox="0 0 240 240" fill="none" width="20" height="20" aria-hidden="true">
-    <polygon points="36,36 86,36 124,104 98,136" fill="#f7f5ef" />
-    <polygon points="154,36 204,36 142,134 118,98" fill="#f7f5ef" />
-    <polygon points="154,36 174,36 144,84 132,68" fill="#e5484d" />
-    <polygon points="100,144 140,118 140,192 120,210 100,192" fill="#f7f5ef" />
-  </svg>
-);
-
 export default function Home() {
   return (
     <>
@@ -39,24 +30,6 @@ export default function Home() {
 
       {/* Expanding paper-white circle portal overlay for smooth transition to /projects */}
       <div className="portal-veil" id="portalVeil" aria-hidden="true" />
-
-      {/* Sleek floating glass nav bar */}
-      <nav className="topnav" aria-label="Primary">
-        <a className="topnav__brand" href="#main">
-          <KatanaMark />
-          <span>
-            Yasuda<span className="dot">.</span>Dev
-          </span>
-        </a>
-        <div className="topnav__links">
-          <a href="#about">About</a>
-          <a href="#work">Work</a>
-          <Link href="/projects" className="topnav__demos">
-            Demos <span aria-hidden="true">↗</span>
-          </Link>
-          <a href="#contact">Contact</a>
-        </div>
-      </nav>
 
       <main id="main">
         <header className="hero">
