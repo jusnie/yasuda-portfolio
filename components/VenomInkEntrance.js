@@ -123,6 +123,9 @@ export default function VenomInkEntrance({ containerRef, onComplete }) {
       return;
     }
 
+    // Lock viewport at top for the blank-canvas cutscene before measuring DOM coordinates
+    window.scrollTo(0, 0);
+
     const ctx = canvas.getContext("2d");
     if (!ctx) {
       onComplete?.();

@@ -299,8 +299,8 @@ export default function ProjectsHub() {
   const industryCount = new Set(allDemos.map((d) => d.category)).size;
 
   return (
-    <div className="projects-page" ref={pageRef}>
-      {/* Glossy Venom Symbiote Ink Entrance (starts blank -> Back btn -> Projects. -> Search -> Bounce across Categories & Cards) */}
+    <div className={`projects-page ${!introDone ? "projects-page--cutscene" : ""}`} ref={pageRef}>
+      {/* Glossy Venom Symbiote Ink Entrance (starts 100% blank cutscene -> Back btn -> Projects. -> Search -> Bounce across Categories & Cards) */}
       {!introDone && <VenomInkEntrance containerRef={pageRef} onComplete={handleIntroComplete} />}
 
       {/* Reverse dark slide transition when returning home */}

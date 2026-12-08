@@ -1532,6 +1532,16 @@ footer {
 /* ==========================================================================
    /projects Next-Level Awwwards Editorial Archive Upgrades
    ========================================================================== */
+.projects-page--cutscene {
+  height: 100svh;
+  overflow: hidden;
+}
+
+.projects-page--cutscene [data-venom] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .ph-masthead {
   display: flex;
   justify-content: space-between;
