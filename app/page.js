@@ -7,7 +7,7 @@ import ScrollEffects from "../components/ScrollEffects";
 import CopyEmail from "../components/CopyEmail";
 import Spotlight from "../components/Spotlight";
 import PhClock from "../components/PhClock";
-import { profile, projects, skills, services, journey } from "./data";
+import { profile, categoryCards, skills, services, journey } from "./data";
 
 const ArrowUp = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -84,45 +84,48 @@ export default function Home() {
           <div className="sticky">
             <div className="work-head">
               <div>
-                <span className="eyebrow">03 // FEATURED WORK</span>
-                <h2>Selected projects</h2>
+                <span className="eyebrow">03 // FEATURED CATEGORIES</span>
+                <h2>Selected disciplines</h2>
               </div>
-              <p className="work-hint">Keep scrolling past 04 to pull in all live demos →</p>
+              <p className="work-hint">Keep scrolling past Graphic Design to pull in all live demos →</p>
             </div>
 
             <div className="track">
-              {projects.map((p, i) => (
-                <article key={p.id} className="card">
-                  <div className="card__preview" style={{ background: p.bg }}>
-                    <div className="card__preview-top">
-                      <span className="card__cat" style={{ color: p.accent }}>
-                        {p.category}
-                      </span>
-                      <span className="card__metric">{p.metric}</span>
-                    </div>
-                    <div className="card__mock">
-                      <div className="card__mock-bar">
-                        <i />
-                        <i />
-                        <i />
-                      </div>
-                      <div className="card__mock-hero" style={{ borderColor: p.accent }}>
-                        <span>{p.title}</span>
-                      </div>
-                    </div>
-                  </div>
+              {categoryCards.map((c) => {
+                const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
+                return (
+                  <article key={c.id} className="cat-card">
+                    <video
+                      className="cat-card__video"
+                      src={`${base}${c.video}`}
+                      poster={`${base}${c.poster}`}
+                      autoPlay
+                      loop
+                      muted
+                      playsInline
+                      preload="metadata"
+                    />
+                    {/* Full-card translucent glass cover reflection */}
+                    <div className="cat-card__glass-cover" aria-hidden="true" />
+                    {/* Progressive bottom frosted-glass blur */}
+                    <div className="cat-card__blur" aria-hidden="true" />
+                    <div className="cat-card__tint" aria-hidden="true" />
 
-                  <div className="card__body">
-                    <div className="card__meta">
-                      <span className="index">0{i + 1}</span>
-                      <span className="index">{p.year}</span>
+                    {/* Small centered Yasuda.Dev wordmark at top middle (no border/pill) */}
+                    <div className="cat-card__top">
+                      <span className="cat-card__brand">
+                        Yasuda<i>.</i>Dev
+                      </span>
                     </div>
-                    <h3>{p.title}</h3>
-                    <p>{p.text}</p>
-                    <small>{p.tags}</small>
-                  </div>
-                </article>
-              ))}
+
+                    {/* Bottom-left category title + description (no dots, no button) */}
+                    <div className="cat-card__info">
+                      <h3>{c.title}</h3>
+                      <p>{c.desc}</p>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           </div>
         </section>

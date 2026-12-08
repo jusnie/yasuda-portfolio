@@ -13,6 +13,38 @@ export const profile = {
   ],
 };
 
+// 4 HyperFrames Commercial Ad Category Cards shown in the horizontal scroll showcase on Home
+export const categoryCards = [
+  {
+    id: "website",
+    title: "Website",
+    desc: "High-converting brand websites, interactive storefronts, and smooth WebGL portfolios built for speed.",
+    video: "/categories/website.mp4",
+    poster: "/categories/website.webp",
+  },
+  {
+    id: "app",
+    title: "App",
+    desc: "Fullstack web apps, SaaS dashboards, and mobile-first tools engineered with fluid real-time UX.",
+    video: "/categories/app.mp4",
+    poster: "/categories/app.webp",
+  },
+  {
+    id: "animation",
+    title: "Animation",
+    desc: "Bespoke 3D interactions, WebGL liquid shaders, and HyperFrames motion ads crafted at 60fps.",
+    video: "/categories/animation.mp4",
+    poster: "/categories/animation.webp",
+  },
+  {
+    id: "graphic-design",
+    title: "Graphic Design",
+    desc: "Distinctive visual identities, custom brand marks, typography systems, and editorial poster art.",
+    video: "/categories/graphic-design.mp4",
+    poster: "/categories/graphic-design.webp",
+  },
+];
+
 // 4 Featured Projects shown in the horizontal scroll showcase on Home
 export const projects = [
   {
