@@ -1,8 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import gsap from "gsap";
 import { allDemos, demoCategories } from "../app/data";
+import VenomInkEntrance from "./VenomInkEntrance";
 
 function MiniDemoInteractive({ demo }) {
   const [cartCount, setCartCount] = useState(1);
@@ -228,38 +229,63 @@ function MiniDemoInteractive({ demo }) {
   );
 }
 
+const TITLE_LETTERS = ["P", "r", "o", "j", "e", "c", "t", "s", "."];
+
 export default function ProjectsHub() {
   const router = useRouter();
   const [activeCategory, setActiveCategory] = useState("All");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [viewMode, setViewMode] = useState("grid"); // "grid" | "index"
+  const [hoveredDemo, setHoveredDemo] = useState(null);
+  const [cursorPos, setCursorPos] = useState({ x: 0, y: 0 });
   const [activeDemo, setActiveDemo] = useState(null);
   const [viewport, setViewport] = useState("desktop");
   const [leaving, setLeaving] = useState(false);
+  const [introDone, setIntroDone] = useState(false);
+
+  const pageRef = useRef(null);
   const gridRef = useRef(null);
+  const searchInputRef = useRef(null);
 
-  const filtered =
-    activeCategory === "All"
-      ? allDemos
-      : allDemos.filter((d) => d.category === activeCategory);
-
-  useEffect(() => {
-    const ctx = gsap.context(() => {
-      gsap.fromTo(
-        ".ph-reveal",
-        { opacity: 0, y: 22 },
-        { opacity: 1, y: 0, duration: 0.6, ease: "power3.out", stagger: 0.06 }
-      );
-    });
-    return () => ctx.revert();
+  const handleIntroComplete = useCallback(() => {
+    setIntroDone(true);
   }, []);
 
+  // Keyboard "/" shortcut to focus command search bar, Escape to clear/close modal
   useEffect(() => {
-    if (!gridRef.current) return;
+    const onKey = (e) => {
+      if (e.key === "/" && document.activeElement !== searchInputRef.current && !activeDemo) {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === "Escape") {
+        if (activeDemo) setActiveDemo(null);
+        else if (document.activeElement === searchInputRef.current) {
+          setSearchQuery("");
+          searchInputRef.current?.blur();
+        }
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [activeDemo]);
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filtered = allDemos.filter((d) => {
+    const matchesCat = activeCategory === "All" || d.category === activeCategory;
+    if (!matchesCat) return false;
+    if (!normalizedQuery) return true;
+    const hay = `${d.title} ${d.category} ${d.tagline} ${d.description} ${d.tags.join(" ")}`.toLowerCase();
+    return hay.includes(normalizedQuery);
+  });
+
+  useEffect(() => {
+    if (!introDone || !gridRef.current) return;
     gsap.fromTo(
       gridRef.current.children,
       { opacity: 0, y: 16, scale: 0.98 },
-      { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "power2.out", stagger: 0.04, overwrite: true }
+      { opacity: 1, y: 0, scale: 1, duration: 0.38, ease: "power2.out", stagger: 0.035, overwrite: true }
     );
-  }, [activeCategory]);
+  }, [activeCategory, viewMode, normalizedQuery, introDone]);
 
   const goBackHome = () => {
     if (leaving) return;
@@ -270,103 +296,266 @@ export default function ProjectsHub() {
     }, 360);
   };
 
+  const industryCount = new Set(allDemos.map((d) => d.category)).size;
+
   return (
-    <div className="projects-page">
-      {/* Reverse dark circle transition when returning home */}
+    <div className="projects-page" ref={pageRef}>
+      {/* Glossy Venom Symbiote Ink Entrance (starts blank -> Back btn -> Projects. -> Search -> Bounce across Categories & Cards) */}
+      {!introDone && <VenomInkEntrance containerRef={pageRef} onComplete={handleIntroComplete} />}
+
+      {/* Reverse dark slide transition when returning home */}
       <div className={`return-veil ${leaving ? "return-veil--active" : ""}`} aria-hidden="true" />
 
-      <header className="ph-nav">
-        <button type="button" className="ph-back" onClick={goBackHome}>
+      <header className="ph-nav" data-venom="nav">
+        <button type="button" className="ph-back" data-venom="back" onClick={goBackHome}>
           <span aria-hidden="true">←</span>
-          <span>Yasuda<span className="ph-dot">.</span>Dev</span>
+          <span>
+            Yasuda<span className="ph-dot">.</span>Dev
+          </span>
         </button>
-        <div className="ph-nav__meta">ARCHIVE // {allDemos.length} LIVE DEMOS</div>
+        <div className="ph-nav__meta">
+          ARCHIVE // <strong>0{allDemos.length}</strong> LIVE DEMOS · 2026
+        </div>
       </header>
 
       <main className="ph-main">
         <section className="ph-header">
-          <p className="ph-eyebrow ph-reveal">04 // PROJECTS &amp; INTERACTIVE DEMOS</p>
-          <h1 className="ph-title ph-reveal">
-            Built for real clients.<br />
-            <span>Preview every category live.</span>
-          </h1>
-          <p className="ph-sub ph-reveal">
-            Filter by industry or launch any interactive demo right inside this page — from beauty and e-commerce
-            storefronts to performance gyms, business dashboards, and media downloaders.
-          </p>
+          <div className="ph-masthead">
+            <div>
+              <p className="ph-eyebrow" data-venom="eyebrow">
+                04 // SELECTED ARCHIVE
+              </p>
+              <h1 className="ph-title ph-title--mono" aria-label="Projects.">
+                {TITLE_LETTERS.map((ch, idx) => (
+                  <span
+                    key={idx}
+                    data-venom={`letter-${idx}`}
+                    className={`ph-ch ${ch === "." ? "ph-ch--dot" : ""}`}
+                  >
+                    {ch}
+                  </span>
+                ))}
+              </h1>
+            </div>
 
-          <div className="ph-filters ph-reveal" role="tablist" aria-label="Project categories">
-            {demoCategories.map((cat) => {
+            <div className="ph-stats" data-venom="stats">
+              <div>
+                <strong>0{allDemos.length}</strong>
+                <span>LIVE DEMOS</span>
+              </div>
+              <div>
+                <strong>0{industryCount}</strong>
+                <span>INDUSTRIES</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Command Search Bar + Grid / Swiss Index View Toggle */}
+          <div className="ph-toolbar">
+            <label className="ph-search" data-venom="search">
+              <svg
+                className="ph-search__icon"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                aria-hidden="true"
+              >
+                <circle cx="11" cy="11" r="7" />
+                <path d="M20 20l-3.5-3.5" />
+              </svg>
+              <input
+                ref={searchInputRef}
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search projects, stacks, or industries..."
+                aria-label="Search projects"
+              />
+              {searchQuery ? (
+                <button
+                  type="button"
+                  className="ph-search__clear"
+                  onClick={() => setSearchQuery("")}
+                  aria-label="Clear search"
+                >
+                  ✕
+                </button>
+              ) : (
+                <kbd className="ph-kbd" aria-hidden="true">
+                  /
+                </kbd>
+              )}
+            </label>
+
+            <div className="ph-toggle" data-venom="toggle" role="group" aria-label="Layout view">
+              <button
+                type="button"
+                className={`ph-toggle__btn ${viewMode === "grid" ? "ph-toggle__btn--on" : ""}`}
+                onClick={() => setViewMode("grid")}
+              >
+                ⊞ GRID
+              </button>
+              <button
+                type="button"
+                className={`ph-toggle__btn ${viewMode === "index" ? "ph-toggle__btn--on" : ""}`}
+                onClick={() => setViewMode("index")}
+              >
+                ≡ INDEX
+              </button>
+            </div>
+          </div>
+
+          {/* Category Filter Pills */}
+          <div className="ph-filters" role="tablist" aria-label="Project categories">
+            {demoCategories.map((cat, idx) => {
               const count =
-                cat === "All"
-                  ? allDemos.length
-                  : allDemos.filter((d) => d.category === cat).length;
+                cat === "All" ? allDemos.length : allDemos.filter((d) => d.category === cat).length;
               return (
                 <button
                   key={cat}
                   type="button"
                   role="tab"
+                  data-venom={`cat-${idx}`}
                   aria-selected={activeCategory === cat}
                   className={`ph-pill ${activeCategory === cat ? "ph-pill--active" : ""}`}
                   onClick={() => setActiveCategory(cat)}
                 >
                   <span>{cat}</span>
-                  <small>{count}</small>
+                  <sup>0{count}</sup>
                 </button>
               );
             })}
           </div>
         </section>
 
-        <section className="ph-grid" ref={gridRef}>
-          {filtered.map((demo, idx) => (
-            <article key={demo.id} className="ph-card">
-              <div
-                className={`ph-thumb ${demo.darkPreview ? "ph-thumb--dark" : ""}`}
-                style={{ background: demo.surface }}
+        {filtered.length === 0 ? (
+          <div className="ph-empty">
+            <p>No projects matched &ldquo;{searchQuery}&rdquo;.</p>
+            <button
+              type="button"
+              className="ph-open-btn"
+              onClick={() => {
+                setSearchQuery("");
+                setActiveCategory("All");
+              }}
+            >
+              Reset Filters
+            </button>
+          </div>
+        ) : viewMode === "grid" ? (
+          <section className="ph-grid ph-grid--bento" ref={gridRef}>
+            {filtered.map((demo, idx) => (
+              <article key={demo.id} className="ph-card" data-venom={`card-${idx}`}>
+                <div
+                  className={`ph-thumb ${demo.darkPreview ? "ph-thumb--dark" : ""}`}
+                  style={{ background: demo.surface }}
+                  onClick={() => setActiveDemo(demo)}
+                >
+                  <div className="ph-thumb__top">
+                    <span
+                      className={`ph-badge ${demo.darkPreview ? "ph-badge--dark" : ""}`}
+                      style={{ color: demo.accent }}
+                    >
+                      {demo.category.toUpperCase()}
+                    </span>
+                    <span className={`ph-badge ${demo.darkPreview ? "ph-badge--dark" : ""}`}>
+                      LIVE SANDBOX
+                    </span>
+                  </div>
+
+                  <div className={`ph-mini-widget ${demo.darkPreview ? "ph-mini-widget--dark" : ""}`}>
+                    <div>
+                      <small style={{ color: demo.accent }}>{demo.id.toUpperCase()}.YASUDA.DEV</small>
+                      <strong>{demo.title}</strong>
+                    </div>
+                    <span className="ph-mini-cta" style={{ background: demo.accent }}>
+                      Preview ↗
+                    </span>
+                  </div>
+                </div>
+
+                <div className="ph-card__info">
+                  <div className="ph-card__top">
+                    <span className="ph-card__idx">0{idx + 1}</span>
+                    <span className="ph-card__year">{demo.year}</span>
+                  </div>
+                  <h2>{demo.title}</h2>
+                  <p>{demo.description}</p>
+                  <div className="ph-card__footer">
+                    <div className="ph-tags">
+                      {demo.tags.map((t) => (
+                        <span key={t}>{t}</span>
+                      ))}
+                    </div>
+                    <button
+                      type="button"
+                      className="ph-open-btn"
+                      onClick={() => setActiveDemo(demo)}
+                    >
+                      Live Demo ↗
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </section>
+        ) : (
+          <section
+            className="ph-index"
+            ref={gridRef}
+            onMouseMove={(e) => setCursorPos({ x: e.clientX, y: e.clientY })}
+            onMouseLeave={() => setHoveredDemo(null)}
+          >
+            {filtered.map((demo, idx) => (
+              <button
+                key={demo.id}
+                type="button"
+                className="ph-irow"
+                data-venom={`card-${idx}`}
+                onMouseEnter={() => setHoveredDemo(demo)}
+                onFocus={() => setHoveredDemo(demo)}
                 onClick={() => setActiveDemo(demo)}
               >
-                <div className="ph-thumb__bar">
-                  <span />
-                  <span />
-                  <span />
-                  <small>{demo.id}.yasuda.dev</small>
-                </div>
-                <div className="ph-thumb__body">
-                  <span className="ph-thumb__cat" style={{ color: demo.accent }}>
-                    {demo.category}
-                  </span>
-                  <strong>{demo.title}</strong>
-                  <p>{demo.tagline}</p>
-                </div>
-                <div className="ph-thumb__cta">Launch Interactive Demo ↗</div>
-              </div>
+                <span className="ph-irow__num">0{idx + 1}</span>
+                <span className="ph-irow__name">{demo.title}</span>
+                <span className="ph-irow__cat">{demo.category}</span>
+                <span className="ph-irow__stack">{demo.tags.join(" · ")}</span>
+                <span className="ph-irow__yr">{demo.year}</span>
+                <span className="ph-irow__arr" aria-hidden="true">
+                  ↗
+                </span>
+              </button>
+            ))}
 
-              <div className="ph-card__info">
-                <div className="ph-card__top">
-                  <span className="ph-card__idx">0{idx + 1}</span>
-                  <span className="ph-card__year">{demo.year}</span>
+            {/* Magnetic Floating Preview Card on Desktop Hover */}
+            {hoveredDemo && (
+              <div
+                className="ph-float-preview"
+                aria-hidden="true"
+                style={{
+                  transform: `translate3d(${Math.min(
+                    (typeof window !== "undefined" ? window.innerWidth : 1200) - 300,
+                    cursorPos.x + 28
+                  )}px, ${Math.max(80, cursorPos.y - 95)}px, 0) rotate(-2deg)`,
+                }}
+              >
+                <div className="ph-fp__top">
+                  <span style={{ color: hoveredDemo.accent }}>{hoveredDemo.category.toUpperCase()}</span>
+                  <span>LIVE SANDBOX</span>
                 </div>
-                <h2>{demo.title}</h2>
-                <p>{demo.description}</p>
-                <div className="ph-card__footer">
-                  <div className="ph-tags">
-                    {demo.tags.map((t) => (
-                      <span key={t}>{t}</span>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="ph-open-btn"
-                    onClick={() => setActiveDemo(demo)}
-                  >
-                    Live Demo →
-                  </button>
+                <strong>{hoveredDemo.title}</strong>
+                <p>{hoveredDemo.tagline}</p>
+                <div className="ph-fp__cta" style={{ background: hoveredDemo.accent }}>
+                  <span>Open Interactive Demo</span>
+                  <span>↗</span>
                 </div>
               </div>
-            </article>
-          ))}
-        </section>
+            )}
+          </section>
+        )}
       </main>
 
       {/* Built-in Interactive Live Demo Modal */}
